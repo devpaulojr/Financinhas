@@ -3,7 +3,7 @@
  */
 
 import { el, icon, clear, qs } from '../dom.js';
-import { formatBRL, formatDecimal } from '../finance-math.js';
+import { formatBRL, formatDecimal, tryParseBRLToCents } from '../finance-math.js';
 import { MONTHS_LONG, parseISODate, todayISO } from '../format.js';
 
 export const money = (cents, options) => formatBRL(cents, options);
@@ -62,18 +62,52 @@ export function moneyField({ label, initialCents = 0, big = false, name = 'amoun
     'aria-label': label,
   });
   let cents = initialCents;
-  const render = () => {
-    input.value = `R$ ${formatDecimal(cents)}`;
+  let shown = '';
+  const caretToEnd = () => {
+    if (document.activeElement === input) input.setSelectionRange(input.value.length, input.value.length);
   };
+  const render = () => {
+    shown = `R$ ${formatDecimal(cents)}`;
+    input.value = shown;
+    caretToEnd();
+  };
+  // Como no app do banco: cada dígito entra pela direita e apagar tira o último,
+  // não importa onde o cursor esteja (no celular o toque costuma deixá-lo no
+  // meio do texto). Compara o texto anterior com o novo para achar o que mudou.
   input.addEventListener('input', () => {
-    const digits = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+    const next = input.value;
+    let start = 0;
+    while (start < shown.length && start < next.length && shown[start] === next[start]) start += 1;
+    let endShown = shown.length;
+    let endNext = next.length;
+    while (endShown > start && endNext > start && shown[endShown - 1] === next[endNext - 1]) {
+      endShown -= 1;
+      endNext -= 1;
+    }
+    const removed = shown.slice(start, endShown);
+    const inserted = next.slice(start, endNext);
+    // Colou um valor formatado ("R$ 1.234,56", "45,9"): ele substitui o anterior.
+    if (inserted.length > 1 && /[,.]/.test(inserted)) {
+      const pasted = tryParseBRLToCents(inserted);
+      if (pasted.ok && pasted.cents >= 0 && pasted.cents < 1e11) {
+        cents = pasted.cents;
+        render();
+        return;
+      }
+    }
+    const typed = inserted.replace(/\D/g, '');
+    let digits = cents === 0 ? '' : String(cents);
+    if (removed.length > 0) {
+      // Apagou (ou substituiu uma seleção): tira dígitos do fim, pelo menos um.
+      const count = Math.max(1, removed.replace(/\D/g, '').length);
+      digits = digits.slice(0, Math.max(0, digits.length - count));
+    }
+    digits = `${digits}${typed}`.replace(/^0+/, '').slice(0, 11);
     cents = digits === '' ? 0 : Number(digits);
     render();
   });
-  input.addEventListener('focus', () => {
-    // Cursor sempre no fim: os números entram da direita para a esquerda.
-    requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
-  });
+  input.addEventListener('focus', () => requestAnimationFrame(caretToEnd));
+  input.addEventListener('click', caretToEnd);
   render();
   const wrapper = el('label', { class: 'field' },
     el('span', { class: 'field__label', text: label }),
