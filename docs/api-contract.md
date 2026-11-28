@@ -1,7 +1,7 @@
 # Contrato da API `/api/v1`
 
 Contrato consumido por `public/assets/js/api.js` e implementado hoje, em memória, por
-`public/assets/js/mock/mock-server.js`. A implementação real (Pages Functions/Workers + D1 + R2) deve
+`public/assets/js/mock/mock-server.js`. A implementação real (código do Worker + D1 + R2) deve
 respeitar exatamente estes formatos — assim o frontend troca de fonte apenas com `USE_MOCK = false`.
 
 ## Convenções

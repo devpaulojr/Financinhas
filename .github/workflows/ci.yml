@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: Testes e guardas de segurança
+    name: Testes, guardas de segurança e validação do deploy
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -20,9 +20,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Testes (centavos, privacidade, contrato da API, guardas de CSP/Base64)
+      - name: Dependências (wrangler com versão fixada)
+        run: npm ci
+
+      - name: Testes (centavos, privacidade, contrato da API, guardas de CSP/Base64, config de deploy)
         run: npm test
+
+      - name: Valida o deploy do Worker sem publicar (wrangler deploy --dry-run)
+        run: npm run check:deploy
+        env:
+          WRANGLER_SEND_METRICS: 'false'
 
       - name: Valida a migração do D1 em SQLite
         run: python3 -c "import sqlite3; c = sqlite3.connect(':memory:'); c.execute('PRAGMA foreign_keys = ON'); c.executescript(open('migrations/0001_initial_schema.sql', encoding='utf-8').read()); print('migração OK')"

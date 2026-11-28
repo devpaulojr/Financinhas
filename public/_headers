@@ -1,12 +1,13 @@
-# Financinhas — cabeçalhos HTTP do Cloudflare Pages
+# Financinhas — cabeçalhos HTTP dos arquivos estáticos na Cloudflare
+# (lido tanto pelo Workers Static Assets, via wrangler.jsonc, quanto pelo Pages)
 # -----------------------------------------------------------------------------
 # Formato: uma linha com o padrão de URL (sem recuo) seguida dos cabeçalhos
 # recuados. Regras que casam com o mesmo caminho são combinadas — por isso
 # Cache-Control só aparece em padrões que não se sobrepõem.
 #
-# Importante: este arquivo vale para os ARQUIVOS ESTÁTICOS. Respostas de
-# Pages Functions / Workers (ex.: /api/v1/*) precisam definir os próprios
-# cabeçalhos de segurança no código da função.
+# Importante: este arquivo vale para os ARQUIVOS ESTÁTICOS. Respostas geradas
+# por código (Worker ou Pages Functions, ex.: /api/v1/*) precisam definir os
+# próprios cabeçalhos de segurança.
 #
 # CSP: tudo servido da própria origem; nenhum script ou estilo inline;
 # Trusted Types bloqueia qualquer escrita de HTML a partir de strings.

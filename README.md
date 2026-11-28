@@ -1,7 +1,7 @@
 # Financinhas
 
 SaaS de **controle financeiro individual e do casal** — a planilha do casal transformada em um painel
-analítico moderno, hospedado na edge da **Cloudflare** e publicado direto do **GitHub**.
+analítico moderno, hospedado na edge da **Cloudflare (Workers & Pages)** e publicado direto do **GitHub**.
 
 - **Landing page** editorial (azul-marinho + off-white, títulos serifados, CTAs dourados).
 - **Painel** em dark mode analítico: *Real vs. Meta* com 4 KPIs, demonstrativo hierárquico (Tabela/Bridge) e
@@ -19,14 +19,24 @@ referências visuais e especificação do dashboard).
 
 ## Rodando localmente
 
-Requer Node.js 20+ (sem `npm install`: não há dependências).
+Sem instalar nada (Node.js 20+), com um servidor que imita a edge — URLs limpas, `_headers` (CSP real),
+`_redirects` e `404.html`:
 
 ```bash
 npm run dev
 ```
 
-Abra `http://127.0.0.1:8788` (landing) e `http://127.0.0.1:8788/dashboard` (painel). O servidor local imita o
-Cloudflare Pages: URLs limpas, `_headers` (com a CSP real), `_redirects` e `404.html`.
+Abra `http://127.0.0.1:8788` (landing) e `http://127.0.0.1:8788/dashboard` (painel).
+
+Com o runtime oficial da Cloudflare (Node.js 22.12+; o Wrangler fica fixado em `devDependencies`):
+
+```bash
+npm ci
+```
+
+```bash
+npm run dev:cf
+```
 
 Na demonstração, o menu do usuário permite **ver o painel como Lucas (proprietário), Marina (membro) ou Ana
 (leitora)** — útil para comprovar o isolamento: a Marina nunca vê os lançamentos privados do Lucas, e a Ana só
@@ -36,16 +46,19 @@ tem acesso de leitura ao espaço do casal.
 npm test
 ```
 
-Roda 29 testes (`node:test`): aritmética em centavos, rateios, motor do demonstrativo, isolamento de
-privacidade, contrato e autorização da API (CSRF, idempotência, anti-IDOR, URLs pré-assinadas) e guardas
+Roda 32 testes (`node:test`): aritmética em centavos, rateios, motor do demonstrativo, isolamento de
+privacidade, contrato e autorização da API (CSRF, idempotência, anti-IDOR, URLs pré-assinadas), guardas
 estáticas sobre `public/` (sem Base64, sem HTML montado por string, sem script/estilo inline, cabeçalhos
-obrigatórios presentes).
+obrigatórios presentes) e a configuração de deploy (`wrangler.jsonc` apontando para `public/`).
+`npm run check:deploy` valida o deploy sem publicar (`wrangler deploy --dry-run`).
 
 ## Estrutura
 
 ```
 .
-├── public/                         ← diretório publicado pelo Cloudflare Pages
+├── wrangler.jsonc                  ← Worker "financinhas": publica public/ como Static Assets
+├── package.json · package-lock.json   scripts (dev, dev:cf, check:deploy, deploy, test) e Wrangler fixado
+├── public/                         ← arquivos publicados na edge
 │   ├── index.html                  landing page
 │   ├── dashboard.html              aplicação principal
 │   ├── 404.html
@@ -69,18 +82,20 @@ obrigatórios presentes).
 │           └── mock/               banco determinístico + servidor simulado do contrato da API
 ├── migrations/0001_initial_schema.sql   esquema D1 (centavos INTEGER, visibilidade, auditoria, idempotência)
 ├── docs/
-│   ├── deploy-cloudflare.md        GitHub → Pages e como plugar Workers + D1 + R2
+│   ├── deploy-cloudflare.md        GitHub → Cloudflare (Worker/Pages) e como plugar D1 + R2
 │   └── api-contract.md             contrato /api/v1 usado pelo frontend
-├── scripts/dev-server.mjs          servidor local que imita o Pages (zero dependências)
+├── scripts/dev-server.mjs          servidor local que imita a edge (zero dependências)
 ├── tests/                          node:test
-└── .github/workflows/ci.yml        testes em todo push/PR
+└── .github/workflows/ci.yml        testes + wrangler deploy --dry-run em todo push/PR
 ```
 
 ## Arquitetura e decisões
 
-**Hospedagem.** Frontend estático no Cloudflare Pages (`public/`, sem build). A API futura roda em Pages
-Functions (Workers) na **mesma origem** em `/api/v1`, com D1 para dados e R2 para arquivos — sem CORS e com
-cookie `SameSite=Strict`. Passo a passo em [`docs/deploy-cloudflare.md`](./docs/deploy-cloudflare.md).
+**Hospedagem.** Frontend estático publicado como **Worker com Static Assets** (`wrangler.jsonc` → `public/`,
+sem build; o deploy roda `npx wrangler deploy` a cada push na `main`). O mesmo `public/` também funciona como
+projeto Pages. A API futura roda no próprio Worker, na **mesma origem** em `/api/v1`, com D1 para dados e R2
+para arquivos — sem CORS e com cookie `SameSite=Strict`. Passo a passo em
+[`docs/deploy-cloudflare.md`](./docs/deploy-cloudflare.md).
 
 **Camada de dados desacoplada.** As telas só conversam com `api.js`. Com `USE_MOCK = true` (padrão atual) o
 contrato é atendido em memória por `mock/mock-server.js`, que já aplica as mesmas regras do servidor real

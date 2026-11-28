@@ -1,8 +1,9 @@
-# Financinhas — redirecionamentos do Cloudflare Pages
+# Financinhas — redirecionamentos dos arquivos estáticos na Cloudflare
+# (lido pelo Workers Static Assets e pelo Pages)
 # -----------------------------------------------------------------------------
 # Formato: <origem> <destino> [status]
 #
-# O Pages já entrega URLs limpas: /dashboard é servido a partir de
+# URLs limpas já são nativas: /dashboard é servido a partir de
 # dashboard.html e /dashboard.html é redirecionado para /dashboard.
 # Por isso NÃO crie regras 200 entre esses dois caminhos (geraria loop).
 

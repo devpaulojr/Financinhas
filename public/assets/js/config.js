@@ -5,11 +5,12 @@
  * navegador). Segredos — chaves do R2, segredo de sessão, IDs de banco —
  * vivem SOMENTE no Worker/Pages Functions (wrangler secrets / painel).
  *
- * Como o Cloudflare Pages serve arquivos estáticos sem etapa de build, o
- * ambiente é detectado pelo hostname em tempo de execução:
- *   - localhost / 127.0.0.1 ........................ development
- *   - <hash|branch>.<projeto>.pages.dev ............ preview (deploy de branch)
- *   - <projeto>.pages.dev ou domínio próprio ....... production
+ * Como os arquivos estáticos são publicados sem etapa de build, o ambiente
+ * é detectado pelo hostname em tempo de execução:
+ *   - localhost / 127.0.0.1 ................................ development
+ *   - <prefixo>-financinhas.<subdominio>.workers.dev ........ preview (versão de branch no Workers)
+ *   - <hash|branch>.<projeto>.pages.dev ..................... preview (deploy de branch no Pages)
+ *   - financinhas.<subdominio>.workers.dev, *.pages.dev ou domínio próprio ... production
  *
  * Para ligar a API real (Workers + D1 + R2), mude USE_MOCK para false no
  * ambiente desejado em ENV_SETTINGS. Veja docs/deploy-cloudflare.md.
@@ -17,12 +18,19 @@
 
 const hostname = typeof location !== 'undefined' ? location.hostname : 'localhost';
 
+/** Nome do Worker no painel da Cloudflare (igual ao "name" do wrangler.jsonc). */
+const WORKER_NAME = 'financinhas';
+
 /** @returns {'development' | 'preview' | 'production'} */
 function detectEnvironment(host) {
   if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.localhost')) {
     return 'development';
   }
-  // Deploys de preview do Pages têm um rótulo extra: <hash>.<projeto>.pages.dev
+  // Workers: versões de preview ganham um prefixo: <prefixo>-financinhas.<subdominio>.workers.dev
+  if (host.endsWith('.workers.dev')) {
+    return host.split('.')[0].endsWith(`-${WORKER_NAME}`) ? 'preview' : 'production';
+  }
+  // Pages: deploys de preview têm um rótulo extra: <hash>.<projeto>.pages.dev
   if (/^[^.]+\.[^.]+\.pages\.dev$/.test(host)) return 'preview';
   return 'production';
 }
@@ -31,8 +39,8 @@ const ENV = detectEnvironment(hostname);
 
 /**
  * Valores por ambiente. API_BASE_URL relativo (mesma origem) evita CORS e
- * permite cookie de sessão HttpOnly + SameSite=Strict servido pelas
- * Pages Functions em /api/v1/*.
+ * permite cookie de sessão HttpOnly + SameSite=Strict emitido pelo
+ * próprio Worker em /api/v1/* (mesma origem).
  */
 const ENV_SETTINGS = Object.freeze({
   development: { USE_MOCK: true, API_BASE_URL: '/api/v1', STORAGE_BASE_URL: '/assets/img/mock-r2' },
