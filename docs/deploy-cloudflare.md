@@ -20,8 +20,8 @@ O Financinhas roda em um único **Worker** chamado `financinhas` (páginas + API
 ## 2. Colocar o projeto na pasta
 
 1. Renomeie a pasta antiga `C:\Projetos\Financinhas` para `C:\Projetos\Financinhas-antigo`.
-2. Extraia o arquivo `.zip` do projeto em `C:\Projetos\Financinhas` (o `package.json` precisa ficar
-   direto dentro dessa pasta).
+2. Extraia o arquivo `.zip` dentro de `C:\Projetos` (ele já traz a pasta `Financinhas`). Confira que
+   existe o arquivo `C:\Projetos\Financinhas\package.json`.
 3. Abra o CMD nessa pasta:
 
    ```bash
