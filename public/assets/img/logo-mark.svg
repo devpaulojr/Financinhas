@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Financinhas">
+  <defs>
+    <linearGradient id="fx-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBE3A6"/>
+      <stop offset=".55" stop-color="#EDBB45"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
+    <clipPath id="fx-left"><circle cx="19.5" cy="24" r="9.5"/></clipPath>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#fx-gold)"/>
+  <circle cx="28.5" cy="24" r="9.5" fill="#0F172A" clip-path="url(#fx-left)"/>
+  <circle cx="19.5" cy="24" r="9.5" fill="none" stroke="#0F172A" stroke-width="3"/>
+  <circle cx="28.5" cy="24" r="9.5" fill="none" stroke="#0F172A" stroke-width="3"/>
+</svg>

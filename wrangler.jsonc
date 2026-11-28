@@ -1,0 +1,23 @@
+// Financinhas — configuração do Cloudflare Workers (Static Assets)
+// -----------------------------------------------------------------------------
+// O projeto "financinhas" do painel Workers & Pages faz o deploy com
+// `npx wrangler deploy`, que lê este arquivo. Ele publica a pasta public/
+// na edge; public/_headers (CSP, segurança, cache) e public/_redirects são
+// aplicados pelo próprio servidor de assets.
+//
+// "name" precisa ser igual ao nome do Worker no painel.
+// Para ligar a API (Worker + D1 + R2), veja docs/deploy-cloudflare.md.
+{
+  "name": "financinhas",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./public",
+    // /dashboard serve dashboard.html e /dashboard.html redireciona para /dashboard
+    "html_handling": "auto-trailing-slash",
+    // Rotas inexistentes recebem public/404.html com status 404 (não é SPA)
+    "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel — Financinhas</title>
+  <meta name="description" content="Demonstrativo financeiro individual e do casal: Real vs. Meta, análises horizontal, vertical e de despesas.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#151924">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <script type="module" src="/assets/js/dashboard.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main">Pular para o conteúdo</a>
+
+  <header class="app-header">
+    <div class="app-header__bar">
+      <a class="app-brand" href="/" aria-label="Financinhas — página inicial">
+        <img class="app-brand__mark" src="/assets/img/logo-mark.svg" width="30" height="30" alt="">
+        <span class="app-brand__name">Financinhas</span>
+      </a>
+
+      <nav class="tabs" aria-label="Análises do demonstrativo">
+        <div class="tabs__list" role="tablist" data-tabs>
+          <button class="tab" type="button" role="tab" id="tab-real-meta" aria-controls="panel-real-meta" aria-selected="true" data-tab="real-meta">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-target"></use></svg>
+            <span>Real vs. Meta</span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-horizontal" aria-controls="panel-horizontal" aria-selected="false" tabindex="-1" data-tab="horizontal">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chart-line"></use></svg>
+            <span>Análise Horizontal</span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-vertical" aria-controls="panel-vertical" aria-selected="false" tabindex="-1" data-tab="vertical">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chart-bar"></use></svg>
+            <span>Análise Vertical</span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-expenses" aria-controls="panel-expenses" aria-selected="false" tabindex="-1" data-tab="expenses">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-receipt-text"></use></svg>
+            <span>Análise de Despesas</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="app-header__actions">
+        <button class="btn btn--primary" type="button" data-action="new-transaction" hidden>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-plus"></use></svg>
+          <span>Novo lançamento</span>
+        </button>
+        <div class="user-menu" data-user-menu>
+          <button class="user-menu__trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu-panel" data-user-menu-trigger>
+            <span class="avatar" data-user-avatar></span>
+            <span class="user-menu__who">
+              <strong data-user-name>Carregando…</strong>
+              <small data-user-role></small>
+            </span>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chevron-down"></use></svg>
+          </button>
+          <div class="user-menu__panel" id="user-menu-panel" data-user-menu-panel hidden>
+            <div class="user-menu__section" data-persona-section hidden>
+              <p class="user-menu__heading">Ver a demonstração como</p>
+              <div class="user-menu__personas" role="group" aria-label="Personas de demonstração" data-persona-list></div>
+            </div>
+            <button class="user-menu__item" type="button" data-action="logout">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-log-out"></use></svg>
+              Sair
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main" id="main" tabindex="-1" data-main>
+    <section class="report-head" aria-labelledby="report-title">
+      <div class="report-head__titles">
+        <h1 class="report-title" id="report-title">
+          <span class="report-title__kicker">Demonstrativo financeiro</span>
+          <span class="report-title__divider" aria-hidden="true">|</span>
+          <span class="report-title__subtitle" data-report-subtitle>Carregando…</span>
+        </h1>
+        <div class="report-chips" data-report-chips></div>
+      </div>
+
+      <form class="filters" data-filters aria-label="Filtros do demonstrativo">
+        <div class="filter">
+          <label class="filter__label" for="f-scope">Escopo</label>
+          <select class="select" id="f-scope" name="scope"></select>
+        </div>
+        <div class="filter">
+          <label class="filter__label" for="f-scenario">Cenário</label>
+          <select class="select" id="f-scenario" name="scenario">
+            <option value="budget">Realizado vs. Orçado</option>
+            <option value="previous_year">Realizado vs. Ano anterior</option>
+          </select>
+        </div>
+        <div class="filter">
+          <label class="filter__label" for="f-year">Ano</label>
+          <select class="select" id="f-year" name="year"></select>
+        </div>
+        <div class="filter">
+          <label class="filter__label" for="f-month">Mês</label>
+          <select class="select" id="f-month" name="month"></select>
+        </div>
+        <div class="filter filter--wide">
+          <label class="filter__label" for="f-account">Conta/Carteira</label>
+          <select class="select" id="f-account" name="account"></select>
+        </div>
+      </form>
+    </section>
+
+    <p class="privacy-banner" role="note" data-privacy-banner hidden></p>
+    <div class="alert" role="alert" data-error-banner hidden></div>
+
+    <!-- ============================ REAL VS. META ============================ -->
+    <section class="panel" id="panel-real-meta" role="tabpanel" aria-labelledby="tab-real-meta" data-panel="real-meta">
+      <div class="rm-layout">
+        <div class="rm-main">
+          <div class="kpi-grid" data-kpis aria-live="polite"></div>
+
+          <section class="card statement" aria-labelledby="statement-title">
+            <header class="card__header">
+              <h2 class="card__title" id="statement-title">Demonstrativo do mês</h2>
+              <div class="segmented" role="tablist" aria-label="Visualização do demonstrativo" data-statement-switch>
+                <button class="segmented__item" type="button" role="tab" id="sv-table" aria-selected="true" aria-controls="statement-table" data-view="table">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-table"></use></svg>
+                  Tabela
+                </button>
+                <button class="segmented__item" type="button" role="tab" id="sv-bridge" aria-selected="false" aria-controls="statement-bridge" tabindex="-1" data-view="bridge">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chart-bar-decreasing"></use></svg>
+                  Bridge
+                </button>
+              </div>
+            </header>
+            <div class="statement__body" id="statement-table" role="tabpanel" aria-labelledby="sv-table" data-statement-table></div>
+            <div class="statement__body" id="statement-bridge" role="tabpanel" aria-labelledby="sv-bridge" data-statement-bridge hidden></div>
+          </section>
+        </div>
+
+        <aside class="card trend" aria-label="Evolução anual de janeiro a dezembro">
+          <figure class="chart-block">
+            <figcaption class="chart-block__caption">
+              <h2 class="chart-block__title">= Resultado líquido mensal</h2>
+              <p class="chart-block__narrative" data-narrative="result"></p>
+            </figcaption>
+            <div class="chart-legend" data-legend="result"></div>
+            <div class="chart" data-chart="result"></div>
+            <details class="chart-data">
+              <summary>Ver dados do gráfico</summary>
+              <div data-chart-table="result"></div>
+            </details>
+          </figure>
+          <figure class="chart-block">
+            <figcaption class="chart-block__caption">
+              <h2 class="chart-block__title">Desvio percentual do resultado</h2>
+              <p class="chart-block__narrative" data-narrative="variation"></p>
+            </figcaption>
+            <div class="chart-legend" data-legend="variation"></div>
+            <div class="chart" data-chart="variation"></div>
+            <details class="chart-data">
+              <summary>Ver dados do gráfico</summary>
+              <div data-chart-table="variation"></div>
+            </details>
+          </figure>
+          <figure class="chart-block">
+            <figcaption class="chart-block__caption">
+              <h2 class="chart-block__title">Acumulado no ano — YTD</h2>
+              <p class="chart-block__narrative" data-narrative="ytd"></p>
+            </figcaption>
+            <div class="chart-legend" data-legend="ytd"></div>
+            <div class="chart" data-chart="ytd"></div>
+            <details class="chart-data">
+              <summary>Ver dados do gráfico</summary>
+              <div data-chart-table="ytd"></div>
+            </details>
+          </figure>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================= ANÁLISE HORIZONTAL ========================= -->
+    <section class="panel" id="panel-horizontal" role="tabpanel" aria-labelledby="tab-horizontal" data-panel="horizontal" hidden>
+      <div class="view-root" data-view-root="horizontal"></div>
+    </section>
+
+    <!-- ========================== ANÁLISE VERTICAL ========================== -->
+    <section class="panel" id="panel-vertical" role="tabpanel" aria-labelledby="tab-vertical" data-panel="vertical" hidden>
+      <div class="view-root" data-view-root="vertical"></div>
+    </section>
+
+    <!-- ========================= ANÁLISE DE DESPESAS ========================= -->
+    <section class="panel" id="panel-expenses" role="tabpanel" aria-labelledby="tab-expenses" data-panel="expenses" hidden>
+      <div class="view-root" data-view-root="expenses"></div>
+    </section>
+
+    <p class="app-footnote">
+      Valores calculados em centavos inteiros. Lançamentos privados nunca entram no Espaço Compartilhado.
+      <span data-mode-footnote></span>
+    </p>
+  </main>
+
+  <!-- Drawer de detalhes / formulário (dialog nativo: foco preso, Esc fecha) -->
+  <dialog class="drawer" aria-labelledby="drawer-title" data-drawer>
+    <div class="drawer__panel">
+      <header class="drawer__header">
+        <div class="drawer__heading">
+          <p class="drawer__eyebrow" data-drawer-eyebrow></p>
+          <h2 class="drawer__title" id="drawer-title" data-drawer-title></h2>
+        </div>
+        <button class="icon-btn" type="button" aria-label="Fechar painel de detalhes" data-drawer-close>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="drawer__body" data-drawer-body></div>
+    </div>
+  </dialog>
+
+  <!-- Aviso de expiração por inatividade -->
+  <dialog class="modal" aria-labelledby="session-title" aria-describedby="session-desc" data-session-dialog>
+    <div class="modal__icon" aria-hidden="true">
+      <svg class="icon" focusable="false"><use href="/assets/img/icons.svg#i-clock"></use></svg>
+    </div>
+    <h2 class="modal__title" id="session-title">Sua sessão vai expirar</h2>
+    <p class="modal__text" id="session-desc">
+      Por segurança, encerramos a sessão após um período sem atividade.
+      Restam <strong data-session-countdown>60</strong> segundos.
+    </p>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" data-session-logout>Sair agora</button>
+      <button class="btn btn--primary" type="button" data-session-continue>Continuar conectado</button>
+    </div>
+  </dialog>
+
+  <div class="chart-tooltip" role="tooltip" data-tooltip hidden></div>
+  <div class="toast-region" aria-live="polite" data-toasts></div>
+
+  <noscript>
+    <p class="noscript">O painel do Financinhas precisa de JavaScript para carregar seus dados com segurança.</p>
+  </noscript>
+</body>
+</html>
