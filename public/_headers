@@ -1,0 +1,39 @@
+# Financinhas — cabeçalhos HTTP do Cloudflare Pages
+# -----------------------------------------------------------------------------
+# Formato: uma linha com o padrão de URL (sem recuo) seguida dos cabeçalhos
+# recuados. Regras que casam com o mesmo caminho são combinadas — por isso
+# Cache-Control só aparece em padrões que não se sobrepõem.
+#
+# Importante: este arquivo vale para os ARQUIVOS ESTÁTICOS. Respostas de
+# Pages Functions / Workers (ex.: /api/v1/*) precisam definir os próprios
+# cabeçalhos de segurança no código da função.
+#
+# CSP: tudo servido da própria origem; nenhum script ou estilo inline;
+# Trusted Types bloqueia qualquer escrita de HTML a partir de strings.
+# Ao ligar o R2 com URLs pré-assinadas, acrescente o host do bucket em
+# img-src e connect-src (ver docs/deploy-cloudflare.md).
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/js/*
+  Cache-Control: public, max-age=0, must-revalidate

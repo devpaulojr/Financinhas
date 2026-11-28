@@ -1,0 +1,266 @@
+/* ==========================================================================
+   Financinhas — tokens.css
+   Design tokens compartilhados (paleta, tipografia, espaçamento, raio, sombra,
+   movimento) + fontes auto-hospedadas + base mínima comum às duas experiências.
+   ========================================================================== */
+
+/* Fontes auto-hospedadas (SIL OFL 1.1 — ver /assets/fonts/LICENSE-OFL.txt).
+   Servidas da própria origem: nenhuma requisição a terceiros (LGPD) e CSP font-src 'self'. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/assets/fonts/inter-var-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/assets/fonts/cinzel-var-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* ---- Marca: azul-marinho profundo ---- */
+  --navy-950: #0b1120;
+  --navy-900: #0f172a;
+  --navy-850: #131b2e;
+  --navy-800: #1a2440;
+  --navy-700: #24304f;
+  --navy-600: #33416a;
+
+  /* ---- Neutros editoriais (off-white / slate) ---- */
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --white: #ffffff;
+
+  /* ---- Dourado / âmbar (CTAs) ---- */
+  --gold-100: #fef3c7;
+  --gold-200: #fde7b0;
+  --gold-300: #f8d58c;
+  --gold-400: #f2c35b;
+  --gold-500: #eab308;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  --gold-gradient: linear-gradient(135deg, #fbe3a6 0%, #f2c35b 45%, #eab308 75%, #f59e0b 100%);
+  --gold-glow: 0 12px 32px -10px rgb(245 158 11 / 0.65), 0 0 0 1px rgb(253 230 138 / 0.35) inset;
+
+  /* ---- Dashboard: superfícies escuras ---- */
+  --dash-bg: #151924;
+  --dash-surface: #1d2231;
+  --dash-surface-2: #232a3c;
+  --dash-surface-3: #2a3247;
+  --dash-border: #272d3f;
+  --dash-border-strong: #343b52;
+  --dash-text: #e2e8f0;
+  --dash-text-muted: #9aa4b8;
+  --dash-text-subtle: #6f7a91;
+
+  /* ---- Semântica financeira ---- */
+  --positive: #22c55e;
+  --positive-soft: rgb(34 197 94 / 0.14);
+  --negative: #ef4444;
+  --negative-soft: rgb(239 68 68 / 0.14);
+  --warning: #f59e0b;
+  --warning-soft: rgb(245 158 11 / 0.14);
+  --accent: #6366f1;
+  --accent-soft: #7c83fd;
+  --accent-wash: rgb(99 102 241 / 0.16);
+
+  /* ---- Séries de gráfico (validadas p/ daltonismo contra --dash-surface) ---- */
+  --series-1: #7c83fd; /* realizado / série principal (índigo) */
+  --series-2: #e76624; /* comparação categórica (laranja) */
+  --series-3: #00a888; /* terceira série (água) */
+  --series-target: #e2e8f0; /* linha de meta */
+  --chart-grid: #2b3246;
+  --chart-axis: #4a5370;
+
+  /* ---- Tipografia ---- */
+  --font-serif: 'Cinzel', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-md: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.375rem; /* 22px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem);
+  --text-display: clamp(2.1rem, 1.3rem + 3.6vw, 3.6rem);
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+
+  /* ---- Espaçamento (escala de 4px) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  --container: 1180px;
+  --gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
+
+  /* ---- Raios ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* ---- Sombras ---- */
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-md: 0 8px 24px -12px rgb(15 23 42 / 0.25);
+  --shadow-lg: 0 24px 60px -24px rgb(15 23 42 / 0.45);
+  --shadow-dark: 0 18px 40px -20px rgb(0 0 0 / 0.7);
+
+  /* ---- Movimento ---- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 420ms;
+
+  /* ---- Camadas ---- */
+  --z-header: 40;
+  --z-tooltip: 60;
+  --z-toast: 70;
+
+  --focus-ring: 0 0 0 3px rgb(124 131 253 / 0.55);
+}
+
+/* ---------- Base comum ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Valores monetários: algarismos tabulares e alinhamento à direita */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--gold-400);
+  color: var(--navy-900);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,16 @@
+# Dependências e artefatos locais
+node_modules/
+.wrangler/
+dist/
+
+# Segredos locais (Wrangler / variáveis de ambiente) — nunca versionar
+.dev.vars
+.env
+.env.*
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

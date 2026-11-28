@@ -1,0 +1,15 @@
+# Financinhas — redirecionamentos do Cloudflare Pages
+# -----------------------------------------------------------------------------
+# Formato: <origem> <destino> [status]
+#
+# O Pages já entrega URLs limpas: /dashboard é servido a partir de
+# dashboard.html e /dashboard.html é redirecionado para /dashboard.
+# Por isso NÃO crie regras 200 entre esses dois caminhos (geraria loop).
+
+/app        /dashboard  301
+/painel     /dashboard  301
+/demo       /dashboard  302
+/entrar     /dashboard  302
+/login      /dashboard  302
+/inicio     /           301
+/home       /           301

@@ -1,0 +1,15 @@
+{
+  "name": "financinhas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SaaS de controle financeiro individual e do casal — frontend estático para Cloudflare Pages.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test"
+  }
+}
