@@ -1,159 +1,104 @@
-# Contrato da API `/api/v1`
+# Contrato da API — `/api/v1`
 
-Contrato consumido por `public/assets/js/api.js` e implementado hoje, em memória, por
-`public/assets/js/mock/mock-server.js`. A implementação real (código do Worker + D1 + R2) deve
-respeitar exatamente estes formatos — assim o frontend troca de fonte apenas com `USE_MOCK = false`.
+Implementada em `src/worker.js` (rotas) e `src/routes/*` (regras). Mesma origem das páginas.
 
 ## Convenções
 
-- **Mesma origem**, JSON UTF-8. Autenticação por cookie `__Host-fx_session` (`HttpOnly; Secure; SameSite=Strict`).
-- **Dinheiro** sempre em **centavos inteiros** (`*_cents`); percentuais em **basis points** (`*_bps`, 10000 = 100%).
-- **Datas de competência** em `YYYY-MM-DD`; carimbos de auditoria em ISO-8601 UTC.
-- **Métodos que alteram estado** exigem `X-CSRF-Token` (recebido em `GET /session`, mantido só em memória).
-- **Criações** exigem `Idempotency-Key` (UUID). Mesma chave + mesmo corpo → mesma resposta com
-  `"idempotent_replay": true` e status `200`; mesma chave + corpo diferente → `422 IDEMPOTENCY_KEY_REUSED`.
-- **Recursos de outra pessoa/workspace** respondem `404` (não revelam existência).
-- **Arquivos nunca trafegam no JSON** (nem em Base64): só metadados e `storage_key`; leitura e envio por URL pré-assinada.
+- **Autenticação:** cookie `__Host-fx_sess` (HttpOnly). Todas as rotas exigem sessão, exceto as marcadas como *pública*.
+- **Requisições que alteram dados** (`POST`, `PATCH`, `DELETE`): mesma origem (`Origin`/`Sec-Fetch-Site`),
+  `Content-Type: application/json` (exceto `DELETE`) e corpo de até 16 KB.
+- **Dinheiro:** sempre `*_cents`, inteiro positivo (1 a 100.000.000.000). Datas: `YYYY-MM-DD`. Mês: `YYYY-MM`.
+- **Ids** de lançamentos, caixinhas e movimentos são UUIDs gerados no aparelho: reenviar o mesmo id não duplica.
+- **Escopo** `scope=me` (o que eu lancei) ou `scope=couple` (o que é do casal; exige compartilhamento ativo).
+- **Erros:** `{ "error": { "code": "...", "message": "...", "fields": { ... } } }`
 
-### Envelope de erro
-
-```json
-{ "error": { "code": "VALIDATION_FAILED", "message": "Revise os campos destacados.", "details": { "fields": { "amount_cents": "Valor deve ser um inteiro positivo em centavos." } }, "request_id": "8f1c…" } }
-```
-
-| Status | `code` (exemplos) | Quando |
+| Status | Código | Quando |
 | --- | --- | --- |
-| 400 | `INVALID_SCOPE`, `INVALID_RANGE`, `IDEMPOTENCY_KEY_REQUIRED` | parâmetros inválidos |
-| 401 | `UNAUTHENTICATED` | sessão ausente/expirada (o frontend volta para `/?sessao=expirada`) |
-| 403 | `CSRF_INVALID`, `FORBIDDEN`, `FORBIDDEN_SCOPE` | papel sem permissão / token CSRF inválido |
-| 404 | `NOT_FOUND` | recurso inexistente **ou** sem permissão |
-| 409 | `VERSION_CONFLICT` | edição concorrente (campo `version` desatualizado) |
-| 422 | `VALIDATION_FAILED`, `IDEMPOTENCY_KEY_REUSED`, `UNSUPPORTED_MEDIA_TYPE`, `FILE_TOO_LARGE` | regras de negócio |
-| 429 | `RATE_LIMITED` | limite de requisições (`Retry-After` é respeitado pelo cliente) |
+| 400 | `BAD_REQUEST` / `INVALID_CODE` | JSON inválido / código em formato inválido |
+| 401 | `UNAUTHENTICATED` | sem sessão, sessão expirada, e-mail/senha ou código incorretos (mensagem genérica) |
+| 403 | `FORBIDDEN` | origem diferente ou falta de permissão |
+| 404 | `NOT_FOUND` | não existe **ou não é visível para você** |
+| 405 | `METHOD_NOT_ALLOWED` | método fora de GET/POST/PATCH/DELETE |
+| 409 | `CONFLICT` | estado não permite (ex.: casal sem compartilhamento ativo) |
+| 413 | `PAYLOAD_TOO_LARGE` | corpo acima de 16 KB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | corpo não é JSON |
+| 422 | `VALIDATION_FAILED` | campo inválido (`fields` diz qual) |
+| 429 | `TOO_MANY_ATTEMPTS` | bloqueio temporário (`Retry-After`) |
+| 503 | `DB_NOT_CONFIGURED` | Worker sem o binding `DB` |
 
-`408/425/429/5xx` são re-tentados automaticamente pelo `api.js` com backoff exponencial — só em `GET` ou
-em requisições com `Idempotency-Key`.
+## Autenticação
 
-## Sessão
+| Método e rota | Corpo | Resposta |
+| --- | --- | --- |
+| `GET /auth/session` *(pública)* | — | `{ authenticated }` |
+| `POST /auth/login` *(pública)* | `{ email, key, remember }` | `{ ok }` + cookie |
+| `POST /auth/code` *(pública)* | `{ email, code, key }` — aceita convite ou código de nova senha | `{ ok }` + cookie |
+| `POST /auth/logout` *(pública)* | `{}` | `{ ok }` e apaga o cookie |
+| `POST /auth/logout-all` | `{}` | encerra todas as sessões da pessoa |
 
-### `GET /session`
+`key` = PBKDF2-SHA256(senha NFC, `"financinhas:v1:" + email minúsculo`, 600.000 iterações, 256 bits) em
+hexadecimal — calculada no aparelho (`public/assets/js/password-key.js`). A senha nunca é enviada.
 
-```json
-{
-  "user": { "id": "usr_lucas", "name": "Lucas Andrade", "short_name": "Lucas", "avatar_key": "avatars/lucas.webp", "email": "lucas@example.com" },
-  "workspace": {
-    "id": "ws_casal_demo", "name": "Finanças do Casal", "kind": "couple", "currency": "BRL",
-    "split_defaults": { "income_ratio_bps": { "usr_lucas": 6000, "usr_marina": 4000 } },
-    "members": [{ "id": "usr_lucas", "name": "Lucas Andrade", "short_name": "Lucas", "avatar_key": "avatars/lucas.webp", "role": "owner", "title": "Proprietário" }],
-    "couple_member_ids": ["usr_lucas", "usr_marina"]
-  },
-  "role": "owner",
-  "csrf_token": "…",
-  "expires_at": "2026-11-28T21:15:00.000Z",
-  "idle_timeout_seconds": 900,
-  "today": "2026-11-28",
-  "data_years": [2025, 2026]
-}
-```
+## Conta
 
-### `POST /session/refresh` → `{ "expires_at": "…" }`  ·  `POST /session/logout` → `{ "ok": true }`
-
-## Leitura
-
-| Rota | Retorno |
+| Método e rota | Resposta |
 | --- | --- |
-| `GET /workspaces/{ws}/categories` | `[{ id, name, group: income\|fixed\|variable\|allocation, order }]` |
-| `GET /workspaces/{ws}/accounts?scope=couple\|individual` | contas visíveis no escopo (`couple`: só compartilhadas) |
-| `GET /workspaces/{ws}/transactions?scope=&from=&to=&account_id=` | `{ data: [Transaction], meta }` |
-| `GET /workspaces/{ws}/budgets?scope=&year=` | `[{ id, category_id, year, month, amount_cents }]` |
-| `GET /transactions/{id}` | `Transaction` + `history` |
-| `GET /attachments/{id}/url` | URL pré-assinada de leitura (300 s) |
+| `GET /me` | `{ user: { id, email, name, role }, is_admin, partnership, categories[] }` |
+| `GET /me/activity` | `{ events: [{ what, at, alert }] }` — histórico de segurança da própria conta |
+| `POST /me/password` | corpo `{ currentKey, newKey }`; encerra as sessões dos outros aparelhos |
 
-Regras de escopo aplicadas **no servidor**:
+## Compartilhamento do casal
 
-- `scope=couple` → somente `visibility = 'shared'`. Contas privadas do parceiro chegam mascaradas
-  (`{ "id": null, "name": "Conta pessoal de Marina", "masked": true }`).
-- `scope=individual` → privados do próprio usuário + compartilhados em que ele tem parte (`viewer_share_cents > 0`).
-  Papel `viewer` recebe `403 FORBIDDEN_SCOPE`.
-- `meta.own_private_excluded` conta apenas os privados **do próprio usuário** fora da visão casal (contar os do
-  parceiro vazaria informação).
+| Método e rota | Corpo | Resposta |
+| --- | --- | --- |
+| `GET /partnership` | — | `{ partnership, candidates[] }` |
+| `POST /partnership/request` | `{ partnerId }` | `{ partnership }` com `status: "pending"`, `direction: "outgoing"` |
+| `POST /partnership/accept` | `{}` | só a pessoa convidada; `status: "active"` |
+| `POST /partnership/end` | `{}` | cancelar, recusar ou encerrar (qualquer um dos dois) |
 
-### Objeto `Transaction`
+`partnership` = `{ id, status, direction, partner: { id, name }, since }` ou `null`.
 
-```json
-{
-  "id": "tx_202611_0004",
-  "kind": "expense",
-  "category_id": "cat_moradia",
-  "description": "Aluguel do apartamento",
-  "occurred_on": "2026-11-10",
-  "settled_on": "2026-11-10",
-  "amount_cents": 284000,
-  "viewer_share_cents": 170400,
-  "currency": "BRL",
-  "visibility": "shared",
-  "owner": { "id": "usr_lucas", "name": "Lucas Andrade", "short_name": "Lucas", "avatar_key": "avatars/lucas.webp" },
-  "split_rule": { "type": "income_ratio", "weights_bps": { "usr_lucas": 6000, "usr_marina": 4000 } },
-  "shares": [{ "user_id": "usr_lucas", "cents": 170400, "bps": 6000 }, { "user_id": "usr_marina", "cents": 113600, "bps": 4000 }],
-  "paid_by": null,
-  "account": { "id": "acc_conjunta", "name": "Conta conjunta", "kind": "checking", "visibility": "shared", "masked": false },
-  "attachment": { "id": "att_202611_0004", "mime_type": "image/webp", "size_bytes": 182344, "storage_key": "workspaces/ws_casal_demo/receipts/2026/11/att_202611_0004.webp" },
-  "created_by": { "id": "usr_lucas", "short_name": "Lucas" },
-  "created_at": "2026-11-10T13:42:00.000Z",
-  "updated_by": { "id": "usr_marina", "short_name": "Marina" },
-  "updated_at": "2026-11-11T22:05:00.000Z",
-  "version": 2,
-  "history_count": 2
-}
-```
+## Resumo e lançamentos
 
-`split_rule.type`: `equal` · `income_ratio` · `custom` (pesos somam 10000) · `owner` (100% de um membro).
-Privados têm `split_rule: null`. `paid_by: null` significa caixa comum (conta conjunta/cartão do casal) —
-esses lançamentos não entram no acerto de contas.
+| Método e rota | Corpo / parâmetros | Resposta |
+| --- | --- | --- |
+| `GET /summary?scope&month` | — | `{ income_cents, expense_cents, invested_cents, leftover_cents, entries_count, categories[], series[12] }` |
+| `GET /entries?scope&month` | — | `{ entries[] }` |
+| `POST /entries` | `{ id, kind: "income"\|"expense", amount_cents, category_id, occurred_on, description?, shared? }` | `201` (criado) ou `200` (reenvio) |
+| `PATCH /entries/:id` | `{ amount_cents?, category_id?, occurred_on?, description? }` | **somente administrador**, nos próprios e nos do casal |
+| `DELETE /entries/:id` | — | dono; administrador também nos do casal |
+| `POST /entries/:id/restore` | `{}` | desfaz a remoção (quem removeu, até 7 dias) |
 
-### `GET /attachments/{id}/url`
+Cada lançamento: `{ id, kind, amount_cents, occurred_on, description, category: { id, name, icon },
+author: { id, name }, created_at, updated_at, mine, shared, can_edit, can_delete }`.
 
-```json
-{ "url": "https://<ACCOUNT_ID>.r2.cloudflarestorage.com/financinhas-receipts/workspaces/…?X-Amz-Expires=300&X-Amz-Signature=…", "method": "GET", "expires_at": "…", "expires_in": 300, "mime_type": "image/webp", "size_bytes": 182344, "storage_key": "workspaces/…" }
-```
+`invested_cents` = aportes − resgates do mês. `leftover_cents` = entradas − saídas − investido.
 
-## Escrita
+## Caixinhas de investimento
 
-### `POST /workspaces/{ws}/attachments` (reserva de upload)
+| Método e rota | Corpo | Observações |
+| --- | --- | --- |
+| `GET /investments?scope&month` | — | `{ investments[], totals }`; `me` = caixinhas privadas, `couple` = do casal |
+| `POST /investments` | `{ id, name, kind, goal_cents?, shared? }` | `kind`: `reserva`, `renda_fixa`, `tesouro`, `acoes`, `previdencia`, `cripto`, `objetivo`, `outro` |
+| `PATCH /investments/:id` | `{ name?, goal_cents? }` | somente administrador |
+| `DELETE /investments/:id` | — | dono da caixinha privada; administrador também nas do casal |
+| `GET /investments/:id/moves` | — | `{ investment, moves[] }` |
+| `POST /investments/:id/moves` | `{ id, type, amount_cents, occurred_on, note? }` | `type`: `inicial` (só antes do 1º movimento), `aporte`, `resgate`, `rendimento`, `perda`; resgate/perda ≤ saldo |
+| `DELETE /moves/:id` | — | quem fez o movimento; administrador nas próprias e nas do casal |
 
-Corpo: `{ "mime_type": "image/webp", "size_bytes": 182344 }` → `201`:
+Cada caixinha: `{ id, name, kind, goal_cents, balance_cents, contributed_cents, yield_cents,
+month_contributed_cents, moves_count, owner: { id, name }, created_at, mine, shared, can_edit, can_delete }`.
 
-```json
-{ "attachment_id": "att_…", "upload_url": "https://…?X-Amz-Signature=…", "method": "PUT", "headers": { "Content-Type": "image/webp" }, "storage_key": "workspaces/…", "expires_at": "…", "max_bytes": 5242880 }
-```
+## Administração (somente administrador; membro recebe 403)
 
-O navegador faz `PUT` do binário direto no `upload_url` (sem cookies). O Worker confirma o objeto (tamanho e tipo)
-antes de marcar o anexo como `ready`.
-
-### `POST /workspaces/{ws}/transactions`
-
-Cabeçalhos: `X-CSRF-Token`, `Idempotency-Key`. Corpo:
-
-```json
-{
-  "kind": "expense",
-  "category_id": "cat_mercado",
-  "description": "Compra no supermercado",
-  "amount_cents": 12345,
-  "occurred_on": "2026-11-28",
-  "settled_on": null,
-  "account_id": "acc_cartao",
-  "visibility": "shared",
-  "split_rule": { "type": "equal" },
-  "attachment_id": null
-}
-```
-
-Validações: `amount_cents` inteiro `> 0`; categoria compatível com `kind`; conta compartilhada ou do próprio
-usuário; lançamento privado exige conta pessoal; `split_rule` válida para compartilhados; anexo enviado pelo
-próprio usuário, `ready` e ainda não vinculado. Resposta `201 { "transaction": Transaction }`.
-
-## Somente demonstração
-
-`GET /session/demo-personas` existe apenas no mock (troca de persona Lucas/Marina/Ana para demonstrar o
-isolamento). Não implemente na API real.
+| Método e rota | Corpo | Resposta |
+| --- | --- | --- |
+| `GET /admin/users` | — | `{ users[] }` com status, último acesso e se há código pendente |
+| `POST /admin/invites` | `{ name, email }` | `{ user, code, expires_at }` — o código aparece **uma única vez** |
+| `POST /admin/users/:id/code` | `{}` | `{ purpose: "invite"\|"reset", code, expires_at }` |
+| `POST /admin/users/:id/status` | `{ status: "active"\|"disabled" }` | desativar encerra as sessões da pessoa |
+| `GET /admin/categories` | — | `{ categories[] }` (inclui arquivadas) |
+| `POST /admin/categories` | `{ kind, name, icon }` | `201` |
+| `PATCH /admin/categories/:id` | `{ name?, icon?, archived? }` | |
+| `GET /admin/audit` | — | `{ events: [{ who, what, scope, at }] }` — sem valores nem descrições |
+| `GET /admin/export?scope=me\|couple` | — | CSV (`;`, UTF-8 com BOM) dos próprios lançamentos ou dos do casal |

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Financinhas</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#131b2e">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <script type="module" src="/assets/js/app/main.js"></script>
+</head>
+<body class="app-body">
+  <a class="skip-link" href="#tela">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <div class="topbar__row">
+      <a class="topbar__brand" href="/app" aria-label="Financinhas — início">
+        <img src="/assets/img/logo-mark.svg" width="30" height="30" alt="">
+        <span>Financinhas</span>
+      </a>
+      <div class="month" role="group" aria-label="Mês">
+        <button class="month__btn" type="button" aria-label="Mês anterior" data-month="-1">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chevron-left"></use></svg>
+        </button>
+        <button class="month__label" type="button" data-month-label aria-live="polite" title="Voltar para o mês atual">…</button>
+        <button class="month__btn" type="button" aria-label="Próximo mês" data-month="1">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chevron-right"></use></svg>
+        </button>
+      </div>
+    </div>
+    <div class="scope" role="tablist" aria-label="De quem são os números" data-scope-tabs hidden>
+      <button class="scope__item" type="button" role="tab" aria-selected="true" data-scope="me">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-user"></use></svg>
+        Meu
+      </button>
+      <button class="scope__item" type="button" role="tab" aria-selected="false" tabindex="-1" data-scope="couple">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-heart-handshake"></use></svg>
+        Nós dois
+      </button>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Seções">
+    <button class="nav__item" type="button" aria-current="page" data-nav="inicio">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-house"></use></svg>
+      <span>Início</span>
+    </button>
+    <button class="nav__item" type="button" data-nav="investimentos">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-piggy-bank"></use></svg>
+      <span>Investimentos</span>
+    </button>
+    <button class="nav__item" type="button" data-nav="relatorios">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chart-column"></use></svg>
+      <span>Relatórios</span>
+    </button>
+    <button class="nav__item" type="button" data-nav="ajustes">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-settings"></use></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <main class="screen" id="tela" tabindex="-1" data-screen-root>
+    <p class="loading" data-loading>Carregando…</p>
+  </main>
+
+  <button class="fab" type="button" data-fab aria-label="Adicionar lançamento" hidden>
+    <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-plus"></use></svg>
+    <span>Adicionar</span>
+  </button>
+
+  <!-- Painel inferior (no computador vira janela central) -->
+  <dialog class="sheet" aria-labelledby="sheet-title" data-sheet>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <header class="sheet__header">
+      <h2 class="sheet__title" id="sheet-title" data-sheet-title></h2>
+      <button class="icon-btn" type="button" aria-label="Fechar" data-sheet-close>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-x"></use></svg>
+      </button>
+    </header>
+    <div class="sheet__body" data-sheet-body></div>
+  </dialog>
+
+  <!-- Confirmação de ações que removem algo -->
+  <dialog class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text" data-confirm>
+    <h2 class="confirm__title" id="confirm-title" data-confirm-title></h2>
+    <p class="confirm__text" id="confirm-text" data-confirm-text></p>
+    <div class="confirm__actions">
+      <button class="btn btn--ghost" type="button" data-confirm-cancel>Cancelar</button>
+      <button class="btn btn--danger" type="button" data-confirm-ok>Confirmar</button>
+    </div>
+  </dialog>
+
+  <div class="chart-tooltip" role="tooltip" data-tooltip hidden></div>
+  <div class="toasts" aria-live="polite" data-toasts></div>
+  <noscript><p class="noscript">O Financinhas precisa de JavaScript para funcionar.</p></noscript>
+</body>
+</html>

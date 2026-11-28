@@ -69,7 +69,23 @@ test('_headers do Cloudflare Pages contém as proteções obrigatórias', () => 
 });
 
 test('arquivos essenciais do deploy existem', () => {
-  for (const name of ['index.html', 'dashboard.html', '404.html', '_headers', '_redirects', 'robots.txt', 'favicon.svg']) {
+  for (const name of ['index.html', 'entrar.html', 'app.html', '404.html', '_headers', '_redirects', 'robots.txt', 'favicon.svg']) {
     assert.ok(files.includes(join(PUBLIC_DIR, name)), name);
   }
+});
+
+test('/app e /entrar não são redirecionados e ficam fora dos buscadores', () => {
+  const rules = read(join(PUBLIC_DIR, '_redirects')).split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'));
+  for (const rule of rules) {
+    const [from] = rule.trim().split(/\s+/);
+    assert.ok(!['/app', '/entrar'].includes(from), `regra quebraria o app: ${rule}`);
+  }
+  const headers = read(join(PUBLIC_DIR, '_headers'));
+  assert.match(headers, /^\/app\n\s+X-Robots-Tag: noindex, nofollow/m);
+  assert.match(headers, /^\/entrar\n\s+X-Robots-Tag: noindex, nofollow/m);
+});
+
+test('nenhum dado fictício ou modo demonstração publicado', () => {
+  const offenders = textFiles.filter((file) => /mock-db|mock-server|dados fictícios|demonstração com dados/i.test(read(file)));
+  assert.deepEqual(offenders, []);
 });
