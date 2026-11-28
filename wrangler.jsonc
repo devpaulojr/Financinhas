@@ -10,6 +10,9 @@
 {
   "name": "financinhas",
   "compatibility_date": "2026-09-01",
+  // Mantém o endereço financinhas.<subdominio>.workers.dev ativo (no painel ele aparece "Disabled")
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./public",
     // /dashboard serve dashboard.html e /dashboard.html redireciona para /dashboard
