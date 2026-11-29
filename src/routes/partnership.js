@@ -11,6 +11,7 @@
 import { forbidden, notFound, conflict } from '../lib/http.js';
 import { first, all, run, nowIso, newId, audit } from '../lib/db.js';
 import { uuid } from '../lib/validate.js';
+import { cleanCycleDay } from '../lib/period.js';
 
 export async function openPartnership(env, userId) {
   return first(
@@ -41,6 +42,7 @@ async function describe(env, partnership, userId) {
     direction: partnership.user_a === userId ? 'outgoing' : 'incoming',
     partner,
     since: partnership.accepted_at ?? partnership.created_at,
+    cycle_day: partnership.cycle_day ?? 1,
   };
 }
 
@@ -117,4 +119,14 @@ export async function endPartnership(env, session) {
   await run(env.DB, "UPDATE partnerships SET status = 'ended', ended_at = ?, ended_by = ? WHERE id = ?", nowIso(), userId, open.id);
   await audit(env.DB, { actorId: userId, action: open.status === 'active' ? 'share_ended' : 'share_declined', targetType: 'partnership', targetId: open.id, scope: 'couple', partnershipId: open.id });
   return null;
+}
+
+/** Dia em que vira o mês do "Nós dois" (qualquer um dos dois pode mudar). */
+export async function setCoupleCycle(env, session, body) {
+  const day = cleanCycleDay(body.cycle_day);
+  const partnership = await activePartnership(env, session.user.id);
+  if (!partnership) throw conflict('O compartilhamento do casal não está ativo.');
+  await run(env.DB, 'UPDATE partnerships SET cycle_day = ? WHERE id = ?', day, partnership.id);
+  await audit(env.DB, { actorId: session.user.id, action: 'couple_cycle_changed', targetType: 'partnership', targetId: partnership.id, scope: 'couple', partnershipId: partnership.id });
+  return partnershipSummary(env, session.user.id);
 }

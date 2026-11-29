@@ -12,6 +12,7 @@ import { first, all, run, nowIso, statement, audit } from '../lib/db.js';
 import { uuid, cents, optionalCents, date, cleanText, oneOf, monthRange } from '../lib/validate.js';
 import { activePartnership } from './partnership.js';
 import { canSee, isAdmin, scopeFilter } from './access.js';
+import { resolvePeriod } from '../lib/period.js';
 
 export const INVESTMENT_KINDS = ['reserva', 'renda_fixa', 'tesouro', 'acoes', 'previdencia', 'cripto', 'objetivo', 'outro'];
 const MOVE_TYPES = ['inicial', 'aporte', 'resgate', 'rendimento', 'perda'];
@@ -27,8 +28,8 @@ const SELECT_INVESTMENT = `
                            WHEN m.deleted_at IS NULL AND m.type = 'resgate' THEN -m.amount_cents END), 0) AS contributed_cents,
          COALESCE(SUM(CASE WHEN m.deleted_at IS NULL AND m.type = 'rendimento' THEN m.amount_cents
                            WHEN m.deleted_at IS NULL AND m.type = 'perda' THEN -m.amount_cents END), 0) AS yield_cents,
-         COALESCE(SUM(CASE WHEN m.deleted_at IS NULL AND m.occurred_on BETWEEN ? AND ? AND m.type IN ('inicial', 'aporte') THEN m.amount_cents
-                           WHEN m.deleted_at IS NULL AND m.occurred_on BETWEEN ? AND ? AND m.type = 'resgate' THEN -m.amount_cents END), 0) AS month_contributed_cents,
+         COALESCE(SUM(CASE WHEN m.deleted_at IS NULL AND m.period = ? AND m.type IN ('inicial', 'aporte') THEN m.amount_cents
+                           WHEN m.deleted_at IS NULL AND m.period = ? AND m.type = 'resgate' THEN -m.amount_cents END), 0) AS month_contributed_cents,
          COUNT(CASE WHEN m.id IS NOT NULL AND m.deleted_at IS NULL THEN 1 END) AS moves_count
     FROM investments i
     JOIN users u ON u.id = i.owner_id
@@ -62,30 +63,34 @@ function present(row, session, partnership) {
   };
 }
 
-function currentMonthRange(query) {
+/** Período pedido (?month=AAAA-MM) ou o mês atual. */
+function currentMonth(query) {
   const month = query?.get?.('month');
-  if (month) return monthRange(month);
+  if (month) {
+    monthRange(month); // valida
+    return month;
+  }
   const now = new Date();
-  return monthRange(`${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`);
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-async function loadVisible(env, session, id, range) {
-  const r = range ?? currentMonthRange();
-  const row = await first(env.DB, `${SELECT_INVESTMENT} WHERE i.id = ? GROUP BY i.id`, r.from, r.to, r.from, r.to, id);
+async function loadVisible(env, session, id, month) {
+  const m = month ?? currentMonth();
+  const row = await first(env.DB, `${SELECT_INVESTMENT} WHERE i.id = ? GROUP BY i.id`, m, m, id);
   const partnership = await activePartnership(env, session.user.id);
   if (!row || row.deleted_at || !canSee(row, session, partnership)) throw notFound('Caixinha não encontrada.');
   return { row, partnership };
 }
 
 export async function listInvestments(env, session, query) {
-  const range = currentMonthRange(query);
+  const month = currentMonth(query);
   const scope = query.get('scope') ?? 'me';
   const partnership = await activePartnership(env, session.user.id);
   const { where, params } = scopeFilter(scope, session, partnership, 'i');
   const rows = await all(
     env.DB,
     `${SELECT_INVESTMENT} WHERE ${where} AND i.deleted_at IS NULL GROUP BY i.id ORDER BY i.created_at`,
-    range.from, range.to, range.from, range.to, ...params,
+    month, month, ...params,
   );
   const investments = rows.map((row) => present(row, session, partnership));
   const totals = investments.reduce((acc, item) => ({
@@ -154,7 +159,7 @@ export async function deleteInvestment(env, session, id) {
 export async function listMoves(env, session, id) {
   const { row, partnership } = await loadVisible(env, session, uuid(id));
   const moves = await all(env.DB,
-    `SELECT m.id, m.type, m.amount_cents, m.occurred_on, m.note, m.created_at, m.created_by, u.name AS author_name
+    `SELECT m.id, m.type, m.amount_cents, m.occurred_on, m.period, m.note, m.created_at, m.created_by, u.name AS author_name
        FROM investment_moves m JOIN users u ON u.id = m.created_by
       WHERE m.investment_id = ? AND m.deleted_at IS NULL
       ORDER BY m.occurred_on DESC, m.created_at DESC LIMIT 500`, row.id);
@@ -166,6 +171,7 @@ export async function listMoves(env, session, id) {
       type: move.type,
       amount_cents: move.amount_cents,
       occurred_on: move.occurred_on,
+      period: move.period,
       note: move.note,
       created_at: move.created_at,
       author: { id: move.created_by, name: move.author_name },
@@ -193,10 +199,12 @@ export async function addMove(env, session, investmentId, body) {
   if ((type === 'resgate' || type === 'perda') && amount > row.balance_cents) {
     throw invalid('O valor é maior que o saldo da caixinha.', { amount_cents: 'Maior que o saldo' });
   }
+  // De qual mês sai (ou volta) o dinheiro: o escolhido ou o da data pelo dia de virada da aba da caixinha.
+  const period = await resolvePeriod(env, { explicit: body.period, date: occurredOn, ownerId: row.owner_id, partnershipId: row.partnership_id });
   await run(env.DB,
-    `INSERT INTO investment_moves (id, investment_id, created_by, type, amount_cents, occurred_on, note, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, row.id, session.user.id, type, amount, occurredOn, note, nowIso());
+    `INSERT INTO investment_moves (id, investment_id, created_by, type, amount_cents, occurred_on, period, note, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, row.id, session.user.id, type, amount, occurredOn, period, note, nowIso());
   if (row.partnership_id) {
     await audit(env.DB, { actorId: session.user.id, action: `move_${type}`, targetType: 'investment', targetId: row.id, scope: 'couple', partnershipId: row.partnership_id });
   }

@@ -6,12 +6,13 @@ import { el, icon } from '../dom.js';
 import { api } from '../api.js';
 import { formatDayMonth } from '../format.js';
 import { ratioBps } from '../finance-math.js';
-import { money, monthNameShort, dayLabel, emptyState } from './ui.js';
+import { money, monthNameShort, dayLabel, emptyState, periodRangeLabel, cycleDayOf } from './ui.js';
 import { openEntryForm, openEntryDetails, removeEntry, openPlanDetails } from './forms.js';
 
 function hero(ctx, summary) {
   const negative = summary.leftover_cents < 0;
-  const label = `${negative ? 'Faltou' : 'Sobrou'} em ${monthNameShort(summary.month)}${ctx.state.scope === 'couple' ? ' · nós dois' : ''}`;
+  const range = periodRangeLabel(summary.month, cycleDayOf(ctx));
+  const label = `${negative ? 'Faltou' : 'Sobrou'} em ${monthNameShort(summary.month)}${ctx.state.scope === 'couple' ? ' · nós dois' : ''}${range ? ` · ${range}` : ''}`;
   return el('section', { class: 'hero', 'aria-label': 'Resumo do mês' },
     el('div', {},
       el('p', { class: 'hero__label', text: label }),

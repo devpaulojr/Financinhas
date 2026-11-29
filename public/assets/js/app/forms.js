@@ -5,11 +5,11 @@
 
 import { el, icon } from '../dom.js';
 import { api } from '../api.js';
-import { formatDate, formatDateTime, todayISO, isValidISODate } from '../format.js';
+import { formatDate, formatDateTime, todayISO, isValidISODate, MONTHS_SHORT } from '../format.js';
 import { derivePasswordKey, passwordProblem } from '../password-key.js';
 import {
   money, moneyField, toast, formError, setBusy, segmented, newId, yesterdayISO, confirmDialog,
-  shiftMonth, monthNameShort, monthName,
+  shiftMonth, monthNameShort, monthName, periodOf, cycleDayOf, currentPeriod, periodRangeLabel,
 } from './ui.js';
 
 export const INVESTMENT_KINDS = Object.freeze([
@@ -25,48 +25,12 @@ export const INVESTMENT_KINDS = Object.freeze([
 
 export const kindInfo = (kind) => INVESTMENT_KINDS.find((item) => item.value === kind) ?? INVESTMENT_KINDS.at(-1);
 
-const currentMonthISO = () => todayISO().slice(0, 7);
-
-/**
- * Data padrão de um lançamento novo: hoje, ou — se a pessoa está vendo outro
- * mês (ex.: dezembro, para o salário de dezembro que cai em novembro) — o
- * mesmo dia dentro do mês que está na tela.
- */
-export function defaultDate(ctx) {
-  const today = todayISO();
-  const month = ctx?.state?.month;
-  if (!month || today.startsWith(month)) return today;
-  const [year, m] = month.split('-').map(Number);
-  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
-  return `${month}-${String(Math.min(Number(today.slice(8, 10)), last)).padStart(2, '0')}`;
-}
-
-/** Se a data cai fora do mês atual, confirma antes de salvar. */
-export async function confirmOtherMonth(isoDate, what = 'Este lançamento') {
-  const month = isoDate.slice(0, 7);
-  if (month === currentMonthISO()) return true;
-  return confirmDialog({
-    title: `Lançar em ${monthName(month).toLowerCase()}?`,
-    text: `${what} vai contar em ${monthName(month).toLowerCase()}, e não em ${monthName(currentMonthISO()).toLowerCase()}. Os totais de ${monthNameShort(currentMonthISO())} não mudam.`,
-    okLabel: `Sim, em ${monthNameShort(month)}`,
-    danger: false,
-  });
-}
-
-function dateField(initial = todayISO(), title = 'Data', viewingMonth = null) {
+function dateField(initial = todayISO(), title = 'Data') {
   const input = el('input', { class: 'input', type: 'date', name: 'date', value: initial, max: '2100-12-31', min: '2000-01-01', 'aria-label': title });
   const quick = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos de data' });
   const options = [['Hoje', todayISO()], ['Ontem', yesterdayISO()]];
-  if (viewingMonth && viewingMonth !== currentMonthISO() && initial.startsWith(viewingMonth)) {
-    options.unshift([`Em ${monthNameShort(viewingMonth)}`, initial]);
-  }
-  const note = el('p', { class: 'month-note', 'aria-live': 'polite' });
   const sync = () => {
     for (const chip of quick.children) chip.setAttribute('aria-pressed', String(chip.dataset.date === input.value));
-    const month = (input.value || '').slice(0, 7);
-    const other = isValidISODate(input.value) && month !== currentMonthISO();
-    note.hidden = !other;
-    note.textContent = other ? `Vai contar em ${monthName(month).toLowerCase()}.` : '';
   };
   for (const [label, value] of options) {
     const chip = el('button', { class: 'chip', type: 'button', dataset: { date: value }, text: label });
@@ -78,12 +42,69 @@ function dateField(initial = todayISO(), title = 'Data', viewingMonth = null) {
     quick.append(chip);
   }
   input.addEventListener('change', sync);
-  input.addEventListener('input', sync);
   sync();
   return {
-    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: title }), quick, input, note),
+    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: title }), quick, input),
     get value() { return input.value; },
   };
+}
+
+const shortPeriod = (month) => `${MONTHS_SHORT[Number(month.slice(5, 7)) - 1]}/${month.slice(2, 4)}`;
+
+/**
+ * "Conta em": o mês (período) em que o valor entra nos totais — pode ser
+ * diferente da data (ex.: salário pago em 28/11 que é de dezembro).
+ * Começa no mês que está na tela. Se a data mudar, acompanha a data pelo dia
+ * de virada da aba, até a pessoa escolher um mês na mão.
+ */
+function periodField(ctx, date, { initial = ctx.state.month, label = 'Conta em' } = {}) {
+  const day = cycleDayOf(ctx);
+  let period = initial;
+  let manual = isValidISODate(date.value) && period !== periodOf(date.value, day);
+  const listeners = [];
+  const chips = el('div', { class: 'chips', role: 'group', 'aria-label': label });
+  const note = el('p', { class: 'form-hint period-note' });
+  const title = el('span', { class: 'field__label', text: label });
+  function paint() {
+    chips.replaceChildren();
+    for (const option of [shiftMonth(period, -1), period, shiftMonth(period, 1)]) {
+      const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(option === period), dataset: { period: option }, text: shortPeriod(option) });
+      chip.addEventListener('click', () => {
+        manual = true;
+        set(option);
+      });
+      chips.append(chip);
+    }
+    const range = periodRangeLabel(period, day);
+    note.textContent = `${monthName(period)}${range ? `: de ${range}` : ''}${period === currentPeriod(ctx) ? ' (mês em andamento)' : ''}.`;
+  }
+  function set(value) {
+    period = value;
+    paint();
+    for (const fn of listeners) fn(period);
+  }
+  date.wrapper.addEventListener('change', () => {
+    if (!manual && isValidISODate(date.value)) set(periodOf(date.value, day));
+  });
+  paint();
+  return {
+    wrapper: el('div', { class: 'field period-field' }, title, chips, note),
+    get value() { return period; },
+    setLabel(text) { title.textContent = text; },
+    onChange(fn) { listeners.push(fn); },
+  };
+}
+
+/** Fora do mês em andamento da aba? Confirma antes de salvar. */
+export async function confirmPeriod(ctx, period, what = 'Este lançamento') {
+  const current = currentPeriod(ctx);
+  if (period === current) return true;
+  return confirmDialog({
+    title: `Contar em ${monthName(period).toLowerCase()}?`,
+    text: `${what} vai contar em ${monthName(period).toLowerCase()}, e não em ${monthName(current).toLowerCase()} (mês em andamento). Os totais de ${monthNameShort(current)} não mudam.`,
+    okLabel: `Sim, em ${monthNameShort(period)}`,
+    danger: false,
+  });
 }
 
 /**
@@ -104,7 +125,7 @@ function destination(ctx) {
 const COUNT_SHORTCUTS = [2, 3, 4, 6, 10, 12, 24, 36, 48];
 
 /** "À vista" ou "Parcelado" (só para saídas novas). */
-function paymentFields(amount, date) {
+function paymentFields(amount, date, getPeriod = () => (date.value || todayISO()).slice(0, 7)) {
   const state = { mode: 'single', count: 2, amountIs: 'total' };
   const amountLabel = amount.wrapper.querySelector('.field__label');
   const dateLabel = date.wrapper.querySelector('.field__label');
@@ -147,7 +168,7 @@ function paymentFields(amount, date) {
     const cents = amount.cents;
     const each = state.amountIs === 'each' ? cents : Math.floor(cents / n);
     const total = state.amountIs === 'each' ? cents * n : cents;
-    const firstMonth = (date.value || todayISO()).slice(0, 7);
+    const firstMonth = getPeriod();
     const lastMonth = shiftMonth(firstMonth, n - 1);
     const rest = state.amountIs === 'each' ? 0 : total - each * n;
     preview.textContent = cents > 0
@@ -170,6 +191,7 @@ function paymentFields(amount, date) {
     wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Forma de pagamento' }), control),
     box,
     state,
+    sync,
     reset() {
       state.mode = 'single';
       control.querySelector('[data-value="single"]').click();
@@ -197,9 +219,15 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
   const amount = moneyField({ label: 'Valor', big: true, initialCents: entry?.amount_cents ?? 0 });
   const description = el('input', { class: 'input', type: 'text', name: 'description', maxlength: 120, placeholder: kind === 'expense' ? 'Ex.: compra do mês' : 'Ex.: salário de novembro', value: entry?.description ?? '' });
   const categories = el('div', { class: 'chips', role: 'group', 'aria-label': 'Categoria' });
-  const date = editing ? dateField(entry.occurred_on) : dateField(defaultDate(ctx), 'Data', ctx.state.month);
+  const date = dateField(editing ? entry.occurred_on : todayISO());
+  const period = periodField(ctx, date, { initial: editing ? entry.period : ctx.state.month });
   const target = editing ? { wrapper: null, shared: entry.shared } : destination(ctx);
-  const payment = editing ? null : paymentFields(amount, date);
+  const payment = editing ? null : paymentFields(amount, date, () => period.value);
+  period.onChange(() => payment?.sync());
+  if (payment) {
+    payment.box.addEventListener('click', () => requestAnimationFrame(() => period.setLabel(payment.state.mode === 'plan' ? '1ª parcela conta em' : 'Conta em')));
+    payment.wrapper.addEventListener('click', () => requestAnimationFrame(() => period.setLabel(payment.state.mode === 'plan' ? '1ª parcela conta em' : 'Conta em')));
+  }
 
   const paintCategories = () => {
     categories.replaceChildren();
@@ -243,6 +271,7 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
     el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Categoria' }), categories),
     el('label', { class: 'field' }, el('span', { class: 'field__label', text: 'Descrição (opcional)' }), description),
     date.wrapper,
+    period.wrapper,
     target.wrapper,
     submit);
 
@@ -257,21 +286,21 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
     if (parcelado && (!Number.isInteger(count) || count < 2 || count > 120)) return formError(form, 'Escolha de 2 a 120 parcelas.');
     if (parcelado && payment.state.amountIs === 'total' && amount.cents < count) return formError(form, 'O total é pequeno demais para tantas parcelas.');
     formError(form, null);
-    const changedMonth = !editing || date.value.slice(0, 7) !== entry.occurred_on.slice(0, 7);
-    if (changedMonth && !(await confirmOtherMonth(date.value, parcelado ? 'A 1ª parcela' : (kind === 'income' ? 'Esta entrada' : 'Esta saída')))) return;
+    const changedPeriod = !editing || period.value !== entry.period;
+    if (changedPeriod && !(await confirmPeriod(ctx, period.value, parcelado ? 'A 1ª parcela' : (kind === 'income' ? 'Esta entrada' : 'Esta saída')))) return;
     setBusy(submit, true);
     try {
       if (parcelado) {
         await api.createPlan({
-          id, kind, category_id: categoryId, description: description.value, first_on: date.value, installments: count, shared: target.shared,
+          id, kind, category_id: categoryId, description: description.value, first_on: date.value, first_period: period.value, installments: count, shared: target.shared,
           ...(payment.state.amountIs === 'each' ? { installment_cents: amount.cents } : { total_cents: amount.cents }),
         });
         toast(`Parcelado em ${count}x. As próximas parcelas já estão nos meses seguintes.`);
       } else if (editing) {
-        await api.updateEntry(id, { amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, description: description.value });
+        await api.updateEntry(id, { amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, period: period.value, description: description.value });
         toast('Lançamento atualizado.');
       } else {
-        await api.createEntry({ id, kind, amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, description: description.value, shared: target.shared });
+        await api.createEntry({ id, kind, amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, period: period.value, description: description.value, shared: target.shared });
         toast(kind === 'expense' ? 'Saída registrada.' : 'Entrada registrada.');
       }
       ctx.sheet.close();
@@ -293,6 +322,7 @@ export function openEntryDetails(ctx, entry) {
     el('dt', { text: 'Valor' }), el('dd', { class: entry.kind === 'income' ? 'amount--income' : 'amount--expense', text: `${entry.kind === 'income' ? '+' : '−'} ${money(entry.amount_cents)}` }),
     el('dt', { text: 'Categoria' }), el('dd', { text: `${entry.category.icon} ${entry.category.name}` }),
     el('dt', { text: 'Data' }), el('dd', { text: formatDate(entry.occurred_on) }),
+    el('dt', { text: 'Conta em' }), el('dd', { text: monthName(entry.period) }),
     entry.plan ? el('dt', { text: 'Parcela' }) : null,
     entry.plan ? el('dd', { text: entry.plan.number ? `${entry.plan.number} de ${entry.plan.of}` : 'Antecipação de parcelas' }) : null,
     entry.description ? el('dt', { text: 'Descrição' }) : null, entry.description ? el('dd', { text: entry.description }) : null,
@@ -368,7 +398,7 @@ export function openInvestmentForm(ctx, { preset } = {}) {
     if (!name.value.trim()) name.value = kindInfo(kind).label.replace(/ \(.+\)$/, '');
   });
   const goal = moneyField({ label: 'Meta (opcional)', name: 'goal', hint: 'Quanto você quer juntar nessa caixinha.' });
-  const initial = moneyField({ label: 'Quanto já tem guardado? (opcional)', name: 'initial', hint: 'Sai da sobra deste mês, como um aporte (da aba em que a caixinha for criada).' });
+  const initial = moneyField({ label: 'Quanto já tem guardado? (opcional)', name: 'initial', hint: `Sai da sobra de ${monthNameShort(ctx.state.month)} (o mês na tela), como um aporte.` });
   const target = destination(ctx);
   const submit = submitButton('Criar caixinha');
   const form = el('form', { class: 'form', novalidate: true },
@@ -385,7 +415,7 @@ export function openInvestmentForm(ctx, { preset } = {}) {
     try {
       await api.createInvestment({ id, name: name.value, kind, goal_cents: goal.cents > 0 ? goal.cents : null, shared: target.shared });
       if (initial.cents > 0) {
-        await api.addMove(id, { id: newId(), type: 'inicial', amount_cents: initial.cents, occurred_on: todayISO(), note: 'Saldo inicial' });
+        await api.addMove(id, { id: newId(), type: 'inicial', amount_cents: initial.cents, occurred_on: todayISO(), period: ctx.state.month, note: 'Saldo inicial' });
       }
       toast('Caixinha criada.');
       ctx.sheet.close();
@@ -404,13 +434,19 @@ const MOVE_TEXT = {
   resgate: { title: 'Resgatar', button: 'Resgatar', done: 'Resgate registrado.' },
 };
 
-/** Quanto ainda sobra no mês da aba atual (entradas − saídas − investido). */
-function leftoverHint(ctx) {
+/** Quanto ainda sobra no mês escolhido, na aba atual (entradas − saídas − investido). */
+function leftoverHint(ctx, period) {
   const node = el('p', { class: 'notice', text: 'Calculando a sobra do mês…' });
   const tab = ctx.state.scope === 'couple' ? '"Nós dois"' : '"Meu"';
-  api.summary(ctx.state.scope, ctx.state.month).then((summary) => {
-    node.textContent = `Sobra de ${monthNameShort(ctx.state.month)} em ${tab} antes deste aporte: ${money(summary.leftover_cents)}. O aporte sai dessa sobra.`;
-  }).catch(() => node.remove());
+  const load = () => {
+    const month = period.value;
+    api.summary(ctx.state.scope, month).then((summary) => {
+      if (period.value !== month) return;
+      node.textContent = `Sobra de ${monthNameShort(month)} em ${tab} antes deste aporte: ${money(summary.leftover_cents)}. O aporte sai dessa sobra.`;
+    }).catch(() => node.remove());
+  };
+  period.onChange(load);
+  load();
   return node;
 }
 
@@ -418,13 +454,14 @@ export function openMoveForm(ctx, investment, type) {
   const id = newId();
   const text = MOVE_TEXT[type];
   const amount = moneyField({ label: 'Valor', big: true });
-  const date = dateField(defaultDate(ctx), 'Data', ctx.state.month);
+  const date = dateField(todayISO());
+  const period = periodField(ctx, date, { label: type === 'aporte' ? 'Desconta da entrada de' : 'Volta para a sobra de' });
   const note = el('input', { class: 'input', type: 'text', maxlength: 80, placeholder: 'Opcional' });
   const submit = submitButton(text.button);
   const form = el('form', { class: 'form', novalidate: true },
     el('p', { class: 'form-hint', text: `Saldo atual da caixinha: ${money(investment.balance_cents)}` }),
-    type === 'aporte' ? leftoverHint(ctx) : null,
-    amount.wrapper, date.wrapper,
+    amount.wrapper, date.wrapper, period.wrapper,
+    type === 'aporte' ? leftoverHint(ctx, period) : null,
     el('label', { class: 'field' }, el('span', { class: 'field__label', text: 'Observação' }), note),
     submit);
   form.addEventListener('submit', async (event) => {
@@ -433,10 +470,10 @@ export function openMoveForm(ctx, investment, type) {
     if (amount.cents <= 0) return formError(form, 'Digite o valor.');
     if (type === 'resgate' && amount.cents > investment.balance_cents) return formError(form, 'O valor é maior que o saldo da caixinha.');
     formError(form, null);
-    if (!(await confirmOtherMonth(date.value, type === 'aporte' ? 'Este aporte' : 'Este resgate'))) return;
+    if (!(await confirmPeriod(ctx, period.value, type === 'aporte' ? 'Este aporte' : 'Este resgate'))) return;
     setBusy(submit, true);
     try {
-      await api.addMove(investment.id, { id, type, amount_cents: amount.cents, occurred_on: date.value, note: note.value });
+      await api.addMove(investment.id, { id, type, amount_cents: amount.cents, occurred_on: date.value, period: period.value, note: note.value });
       toast(text.done);
       ctx.sheet.close();
       ctx.refresh();

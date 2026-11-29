@@ -11,7 +11,7 @@ import { api, ApiError } from '../api.js';
 import { setTooltipElement, hideTooltip } from '../charts.js';
 import { createSheet } from './sheet.js';
 import { bindThemeToggle } from './theme.js';
-import { currentMonth, shiftMonth, monthName, errorState, toast } from './ui.js';
+import { currentMonth, shiftMonth, monthName, errorState, toast, currentPeriod, cycleDayOf, periodRangeLabel } from './ui.js';
 import { openEntryForm, openInvestmentForm } from './forms.js';
 import { homeScreen } from './home.js';
 import { investmentsScreen } from './investments.js';
@@ -82,8 +82,11 @@ function paintChrome() {
 
   monthBox.hidden = !screen.month;
   monthLabel.textContent = monthName(state.month);
-  const isCurrent = state.month === currentMonth();
-  monthLabel.setAttribute('aria-label', isCurrent ? `${monthName(state.month)} (mês atual)` : `${monthName(state.month)}. Toque para voltar ao mês atual`);
+  // "Mês atual" = período em andamento na aba (com o dia de virada de cada um).
+  const isCurrent = state.me ? state.month === currentPeriod(ctx) : state.month === currentMonth();
+  const range = state.me ? periodRangeLabel(state.month, cycleDayOf(ctx)) : null;
+  monthLabel.title = range ? `Período de ${range}` : 'Voltar para o mês atual';
+  monthLabel.setAttribute('aria-label', `${monthName(state.month)}${range ? `, de ${range}` : ''}${isCurrent ? ' (mês atual)' : '. Toque para voltar ao mês atual'}`);
   monthLabel.classList.toggle('is-other', !isCurrent);
 
   if (!coupleActive() && state.scope === 'couple') {
@@ -144,7 +147,11 @@ async function reloadMe() {
 
 function setScope(scope) {
   if (scope === state.scope || (scope === 'couple' && !coupleActive())) return;
+  // Estava no mês em andamento? Continua no mês em andamento da outra aba
+  // (o "Meu" e o "Nós dois" podem virar em dias diferentes).
+  const wasCurrent = state.month === currentPeriod(ctx);
   state.scope = scope;
+  if (wasCurrent) state.month = currentPeriod(ctx);
   saveScope(scope);
   paintChrome();
   render({ loading: true });
@@ -187,8 +194,8 @@ for (const button of qsa('[data-month]')) {
 }
 
 monthLabel.addEventListener('click', () => {
-  if (state.month === currentMonth()) return;
-  state.month = currentMonth();
+  if (state.month === currentPeriod(ctx)) return;
+  state.month = currentPeriod(ctx);
   paintChrome();
   render();
 });
@@ -236,6 +243,8 @@ async function boot() {
     root.replaceChildren(errorState(error, () => location.reload()));
     return;
   }
+  state.month = currentPeriod(ctx);
+  paintChrome();
   render({ loading: true });
 }
 

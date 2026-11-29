@@ -9,6 +9,7 @@ import { config } from '../config.js';
 import { formatDate, formatDateTime, todayISO } from '../format.js';
 import { card, toast, confirmDialog, setBusy, segmented } from './ui.js';
 import { getTheme, setTheme } from './theme.js';
+import { periodRangeLabel, currentPeriod } from './ui.js';
 import {
   openPasswordForm, openInviteForm, openCategoryForm, showCode,
 } from './forms.js';
@@ -153,8 +154,18 @@ async function shareCard(ctx) {
       }
     },
   });
+  const coupleCycle = cycleControl(partnership.cycle_day ?? 1, {
+    label: 'O mês do "Nós dois" começa no dia',
+    onSave: async (value) => {
+      await api.setCoupleCycle(value);
+      await ctx.reloadMe();
+      toast(`Pronto. O mês do casal agora começa no dia ${value}. O que já foi lançado continua no mesmo mês.`);
+      ctx.refresh();
+    },
+  });
   return card('Compartilhando com ' + partner, `Desde ${formatDate(todayISO(new Date(partnership.since)))}`,
     el('p', { class: 'form-hint', text: 'As abas "Meu" e "Nós dois" no topo são separadas: o que você lança em cada uma fica só nela, e nenhum valor soma nas duas.' }),
+    coupleCycle,
     stop);
 }
 
@@ -205,6 +216,49 @@ async function myActivityCard() {
   }
   return card('Atividade da sua conta', 'Se algo aqui não foi você, troque a senha e toque em "Sair de todos".',
     events.length ? list : el('p', { class: 'form-hint', text: 'Nada por aqui ainda.' }));
+}
+
+/** Seletor "o mês começa no dia N" com exemplo ao vivo. */
+function cycleControl(currentDay, { label, onSave }) {
+  const select = el('select', { class: 'select', 'aria-label': label },
+    ...Array.from({ length: 28 }, (_, i) => el('option', { value: String(i + 1), text: i === 0 ? 'Dia 1 (mês do calendário)' : `Dia ${i + 1}`, selected: i + 1 === currentDay })));
+  const example = el('p', { class: 'form-hint' });
+  const paint = () => {
+    const day = Number(select.value);
+    const range = periodRangeLabel('2026-12', day);
+    example.textContent = day === 1
+      ? 'Cada mês vai do dia 1 ao último dia.'
+      : `Ex.: o mês de dezembro vai de ${range}. Tudo lançado a partir do dia ${day} já conta no mês seguinte.`;
+  };
+  select.addEventListener('change', paint);
+  paint();
+  const save = button('Salvar', {
+    variant: 'primary',
+    onClick: async () => {
+      try {
+        await onSave(Number(select.value));
+      } catch (error) {
+        toast(error.message, { type: 'error' });
+      }
+    },
+  });
+  return el('div', { class: 'field' }, el('span', { class: 'field__label', text: label }),
+    el('div', { class: 'inline-form' }, select, save), example);
+}
+
+function myCycleCard(ctx) {
+  const day = ctx.state.me.user.cycle_day ?? 1;
+  return card('Seu mês (período)', 'Se você recebe antes do fim do mês, faça o seu mês começar no dia do salário. Vale para a aba "Meu".',
+    cycleControl(day, {
+      label: 'Meu mês começa no dia',
+      onSave: async (value) => {
+        await api.setMyCycle(value);
+        await ctx.reloadMe();
+        ctx.state.month = currentPeriod(ctx);
+        toast(`Pronto. Seu mês agora começa no dia ${value}. O que já foi lançado continua no mesmo mês.`);
+        ctx.go('ajustes');
+      },
+    }));
 }
 
 function appearanceCard() {
@@ -361,6 +415,7 @@ export async function settingsScreen(ctx) {
   return [
     profileCard(ctx),
     share,
+    myCycleCard(ctx),
     appearanceCard(),
     securityCard(ctx),
     mine,

@@ -19,7 +19,7 @@ real (Cloudflare D1) e sem nenhum dado fictício.
 | Área de investimentos melhor | "Caixinhas" com tipo, meta e barra de progresso, aporte, resgate, **atualizar saldo** (a diferença vira rendimento ou perda), saldo inicial e histórico. |
 | Simples, intuitivo e no celular | Navegação inferior, botões grandes, valor digitado como no app do banco, categorias com emoji, "Desfazer", textos curtos. |
 
-Validação: **65 testes automatizados** (API, privacidade, permissões, centavos, configuração do deploy e
+Validação: **73 testes automatizados** (API, privacidade, permissões, centavos, configuração do deploy e
 guardas de segurança) e um **teste de ponta a ponta com 2 pessoas** (computador + iPhone) no servidor local
 da Cloudflare (`wrangler dev`): 36 verificações, nenhum erro de console, de CSP ou do servidor.
 
@@ -175,6 +175,10 @@ Rodar `npm run admin` redefine a senha do administrador e encerra as sessões de
   (aporte ou o valor que já estava guardado ao criá-la) **sai da sobra do mês da mesma aba**: caixinha do
   "Meu" desconta só do "Meu"; do "Nós dois", só do "Nós dois". Resgate devolve; rendimento e perda mudam
   apenas o saldo da caixinha.
+- **Período (mês em que conta):** cada lançamento, parcela e aporte guarda o mês em que conta, separado
+  da data real (ex.: salário pago em 28/11 que é de dezembro). Ele é calculado pelo dia de virada de cada
+  um (o seu no "Meu", o do casal no "Nós dois") e pode ser trocado no formulário. Fora do mês em
+  andamento, o app pede confirmação. Mudar o dia de virada não muda o que já foi lançado.
 - **Sobra do mês** = entradas − saídas − (aportes e saldos iniciais − resgates do mês), sempre dentro da mesma aba.
 - **Exclusão lógica** com "Desfazer" (só quem removeu, em até 7 dias).
 

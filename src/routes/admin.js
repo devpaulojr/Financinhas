@@ -131,6 +131,7 @@ const ACTION_LABELS = {
   user_enabled: 'reativou um acesso',
   category_created: 'criou uma categoria',
   category_updated: 'alterou uma categoria',
+  couple_cycle_changed: 'mudou o dia de virada do mês do casal',
   share_requested: 'pediu para compartilhar',
   share_accepted: 'aceitou compartilhar',
   share_ended: 'encerrou o compartilhamento',
@@ -195,14 +196,15 @@ export async function exportCsv(env, session, query) {
   const partnership = await activePartnership(env, session.user.id);
   const { where, params } = scopeFilter(scope, session, partnership, 'e');
   const rows = await all(env.DB,
-    `SELECT e.occurred_on, e.kind, c.name AS category, e.description, e.amount_cents, e.partnership_id, u.name AS author
+    `SELECT e.occurred_on, e.period, e.kind, c.name AS category, e.description, e.amount_cents, e.partnership_id, u.name AS author
        FROM entries e JOIN categories c ON c.id = e.category_id JOIN users u ON u.id = e.owner_id
       WHERE ${where} AND e.deleted_at IS NULL ORDER BY e.occurred_on, e.created_at`, ...params);
   if (rows.length > 20000) throw invalid('Muitos lançamentos para exportar de uma vez.');
-  const lines = [['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor (R$)', 'Quem vê', 'Quem lançou']];
+  const lines = [['Data', 'Conta no mês', 'Tipo', 'Categoria', 'Descrição', 'Valor (R$)', 'Quem vê', 'Quem lançou']];
   for (const row of rows) {
     lines.push([
       row.occurred_on,
+      row.period,
       row.kind === 'income' ? 'Entrada' : 'Saída',
       row.category,
       row.description,

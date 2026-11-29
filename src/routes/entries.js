@@ -7,9 +7,10 @@ import { first, all, run, nowIso, audit } from '../lib/db.js';
 import { uuid, cents, date, cleanText, oneOf, monthRange } from '../lib/validate.js';
 import { activePartnership } from './partnership.js';
 import { resolveScope, canSee, permissionsFor, isAdmin } from './access.js';
+import { resolvePeriod, cleanPeriod, periodOf, cycleDayFor } from '../lib/period.js';
 
 const SELECT_ENTRY = `
-  SELECT e.id, e.owner_id, e.partnership_id, e.kind, e.amount_cents, e.occurred_on, e.description,
+  SELECT e.id, e.owner_id, e.partnership_id, e.kind, e.amount_cents, e.occurred_on, e.period, e.description,
          e.created_at, e.updated_at, e.deleted_at, e.deleted_by,
          c.id AS category_id, c.name AS category_name, c.icon AS category_icon,
          u.name AS author_name, e.plan_id, e.installment_no, p.installments AS plan_installments
@@ -24,6 +25,7 @@ function present(row, session, partnership) {
     kind: row.kind,
     amount_cents: row.amount_cents,
     occurred_on: row.occurred_on,
+    period: row.period,
     description: row.description,
     category: { id: row.category_id, name: row.category_name, icon: row.category_icon },
     author: { id: row.owner_id, name: row.author_name },
@@ -53,13 +55,14 @@ export async function validCategory(env, categoryId, kind) {
 }
 
 export async function listEntries(env, session, query) {
-  const { from, to } = monthRange(query.get('month'));
+  const month = query.get('month');
+  monthRange(month); // valida
   const { where, params, partnership } = await resolveScope(env, session, query.get('scope') ?? 'me');
   const rows = await all(
     env.DB,
-    `${SELECT_ENTRY} WHERE ${where} AND e.deleted_at IS NULL AND e.occurred_on BETWEEN ? AND ?
+    `${SELECT_ENTRY} WHERE ${where} AND e.deleted_at IS NULL AND e.period = ?
      ORDER BY e.occurred_on DESC, e.created_at DESC LIMIT 1000`,
-    ...params, from, to,
+    ...params, month,
   );
   return { entries: rows.map((row) => present(row, session, partnership)) };
 }
@@ -79,12 +82,13 @@ export async function createEntry(env, session, body) {
     partnershipId = partnership.id;
   }
 
+  const period = await resolvePeriod(env, { explicit: body.period, date: occurredOn, ownerId: session.user.id, partnershipId });
   const now = nowIso();
   const result = await run(
     env.DB,
-    `INSERT INTO entries (id, owner_id, partnership_id, kind, category_id, amount_cents, occurred_on, description, created_at, updated_at, updated_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
-    id, session.user.id, partnershipId, kind, categoryId, amount, occurredOn, description, now, now, session.user.id,
+    `INSERT INTO entries (id, owner_id, partnership_id, kind, category_id, amount_cents, occurred_on, period, description, created_at, updated_at, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+    id, session.user.id, partnershipId, kind, categoryId, amount, occurredOn, period, description, now, now, session.user.id,
   );
   const created = (result.meta?.changes ?? 0) === 1;
   const row = await first(env.DB, `${SELECT_ENTRY} WHERE e.id = ?`, id);
@@ -107,9 +111,12 @@ export async function updateEntry(env, session, id, body) {
     description: body.description === undefined ? row.description : cleanText(body.description, { max: 120, field: 'description' }),
     categoryId: body.category_id === undefined ? row.category_id : await validCategory(env, body.category_id, row.kind),
   };
+  // Período: o escolhido; se só a data mudou, recalcula pelo dia de virada.
+  next.period = cleanPeriod(body.period)
+    ?? (next.occurredOn !== row.occurred_on ? periodOf(next.occurredOn, await cycleDayFor(env, row.owner_id, row.partnership_id)) : row.period);
   await run(env.DB,
-    'UPDATE entries SET amount_cents = ?, occurred_on = ?, description = ?, category_id = ?, updated_at = ?, updated_by = ? WHERE id = ?',
-    next.amount, next.occurredOn, next.description, next.categoryId, nowIso(), session.user.id, row.id);
+    'UPDATE entries SET amount_cents = ?, occurred_on = ?, period = ?, description = ?, category_id = ?, updated_at = ?, updated_by = ? WHERE id = ?',
+    next.amount, next.occurredOn, next.period, next.description, next.categoryId, nowIso(), session.user.id, row.id);
   if (row.partnership_id) {
     await audit(env.DB, { actorId: session.user.id, action: 'entry_edited', targetType: 'entry', targetId: row.id, scope: 'couple', partnershipId: row.partnership_id });
   }

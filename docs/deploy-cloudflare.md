@@ -71,6 +71,13 @@ Abra o endereço com `/entrar` no final e entre com o e-mail e a senha que você
    na aba **Nós dois** aparece para os dois; o que estiver em **Meu** nunca aparece para o outro e
    não entra nas contas do casal.
 
+## 6.1 Mês de cada um (dia de virada)
+
+- **Ajustes → Seu mês (período):** escolha o dia em que o seu mês começa. Ex.: dia 25 → dezembro vai de
+  25/11 a 24/12, e o salário que cai em 28/11 já conta em dezembro. Cada pessoa escolhe o seu.
+- **Ajustes → Compartilhando com…:** escolha o dia em que começa o mês do "Nós dois".
+- Em todo lançamento e aporte, o campo **Conta em** mostra o mês em que o valor entra e deixa trocar.
+
 ## 7. Dia a dia
 
 | Situação | Comando |

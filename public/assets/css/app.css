@@ -1593,6 +1593,15 @@
   height: 40px;
 }
 
+.inline-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.inline-form .select {
+  flex: 1;
+}
+
 .month-note {
   padding: 0.5rem 0.75rem;
   border-radius: 10px;
