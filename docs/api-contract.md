@@ -9,7 +9,7 @@ Implementada em `src/worker.js` (rotas) e `src/routes/*` (regras). Mesma origem 
   `Content-Type: application/json` (exceto `DELETE`) e corpo de até 16 KB.
 - **Dinheiro:** sempre `*_cents`, inteiro positivo (1 a 100.000.000.000). Datas: `YYYY-MM-DD`. Mês: `YYYY-MM`.
 - **Ids** de lançamentos, caixinhas e movimentos são UUIDs gerados no aparelho: reenviar o mesmo id não duplica.
-- **Escopo** `scope=me` (o que eu lancei) ou `scope=couple` (o que é do casal; exige compartilhamento ativo).
+- **Escopo** `scope=me` (aba "Meu": itens da pessoa fora do casal) ou `scope=couple` (aba "Nós dois": só itens do casal; exige compartilhamento ativo). As abas nunca se somam.
 - **Erros:** `{ "error": { "code": "...", "message": "...", "fields": { ... } } }`
 
 | Status | Código | Quando |
@@ -73,6 +73,18 @@ Cada lançamento: `{ id, kind, amount_cents, occurred_on, description, category:
 author: { id, name }, created_at, updated_at, mine, shared, can_edit, can_delete }`.
 
 `invested_cents` = aportes − resgates do mês. `leftover_cents` = entradas − saídas − investido.
+
+## Parcelamentos
+
+| Método e rota | Corpo / parâmetros | Observações |
+| --- | --- | --- |
+| `GET /plans?scope` | — | `{ plans[], totals: { monthly_cents, remaining_cents } }` — só os com parcelas futuras |
+| `POST /plans` | `{ id, kind?, category_id, description?, first_on, installments (2–120), total_cents \| installment_cents, shared? }` | cria um lançamento por mês (mesmo dia; último dia se o mês for curto); resto dos centavos nas primeiras |
+| `GET /plans/:id` | — | `{ plan, entries[] }` |
+| `POST /plans/:id/anticipate` | `{ id, count, paid_cents?, occurred_on? }` | as **últimas** `count` parcelas futuras viram um lançamento; `paid_cents` ≤ soma (desconto) |
+| `DELETE /plans/:id?mode=future\|all` | — | `future` remove as parcelas futuras; `all` remove tudo |
+
+Cada parcela é um lançamento comum com `plan: { id, number, of }` (`number` nulo = antecipação).
 
 ## Caixinhas de investimento
 

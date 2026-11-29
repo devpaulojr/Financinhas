@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, todayISO, isValidISODate } from '../format.
 import { derivePasswordKey, passwordProblem } from '../password-key.js';
 import {
   money, moneyField, toast, formError, setBusy, segmented, newId, yesterdayISO, confirmDialog,
+  shiftMonth, monthNameShort,
 } from './ui.js';
 
 export const INVESTMENT_KINDS = Object.freeze([
@@ -24,7 +25,7 @@ export const INVESTMENT_KINDS = Object.freeze([
 
 export const kindInfo = (kind) => INVESTMENT_KINDS.find((item) => item.value === kind) ?? INVESTMENT_KINDS.at(-1);
 
-function dateField(initial = todayISO()) {
+function dateField(initial = todayISO(), label = 'Data') {
   const input = el('input', { class: 'input', type: 'date', name: 'date', value: initial, max: '2100-12-31', min: '2000-01-01', 'aria-label': 'Data' });
   const quick = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos de data' });
   const options = [['Hoje', todayISO()], ['Ontem', yesterdayISO()]];
@@ -42,24 +43,102 @@ function dateField(initial = todayISO()) {
   input.addEventListener('change', sync);
   sync();
   return {
-    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Data' }), quick, input),
+    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: label }), quick, input),
     get value() { return input.value; },
   };
 }
 
-function visibilityField(ctx, initialShared) {
+/**
+ * A aba atual decide onde o item é salvo: "Meu" (só você vê) ou "Nós dois".
+ * As abas nunca se somam, então não há escolha extra para errar.
+ */
+function destination(ctx) {
   const partnership = ctx.state.me.partnership;
-  if (partnership?.status !== 'active') return { wrapper: null, get shared() { return false; } };
-  let shared = initialShared;
-  const control = segmented(
-    [{ value: 'private', label: 'Só eu' }, { value: 'shared', label: `Nós dois (com ${partnership.partner.name})` }],
-    shared ? 'shared' : 'private',
-    { label: 'Quem vê', onChange: (value) => { shared = value === 'shared'; } },
-  );
+  const shared = ctx.state.scope === 'couple' && partnership?.status === 'active';
   return {
-    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Quem vê' }), control,
-      el('span', { class: 'field__hint', text: '"Só eu" é privado: ninguém mais vê, nem o administrador.' })),
-    get shared() { return shared; },
+    shared,
+    wrapper: el('p', { class: ['destination', shared ? 'destination--couple' : null] },
+      icon(shared ? 'heart-handshake' : 'lock'),
+      el('span', { text: shared ? `Vai para "Nós dois": você e ${partnership.partner.name} veem.` : 'Vai para "Meu": só você vê.' })),
+  };
+}
+
+const COUNT_SHORTCUTS = [2, 3, 4, 6, 10, 12, 24, 36, 48];
+
+/** "À vista" ou "Parcelado" (só para saídas novas). */
+function paymentFields(amount, date) {
+  const state = { mode: 'single', count: 2, amountIs: 'total' };
+  const amountLabel = amount.wrapper.querySelector('.field__label');
+  const dateLabel = date.wrapper.querySelector('.field__label');
+  const countInput = el('input', { class: 'input input--count', type: 'number', inputmode: 'numeric', min: 2, max: 120, value: '2', 'aria-label': 'Número de parcelas' });
+  const shortcuts = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos de parcelas' });
+  for (const n of COUNT_SHORTCUTS) {
+    const chip = el('button', { class: 'chip', type: 'button', dataset: { count: String(n) }, text: `${n}x` });
+    chip.addEventListener('click', () => {
+      countInput.value = String(n);
+      sync();
+    });
+    shortcuts.append(chip);
+  }
+  const amountIs = segmented([{ value: 'total', label: 'Digitei o total' }, { value: 'each', label: 'Digitei a parcela' }], 'total', {
+    label: 'O valor digitado é',
+    onChange: (value) => {
+      state.amountIs = value;
+      sync();
+    },
+  });
+  const preview = el('p', { class: 'notice plan-preview', 'aria-live': 'polite' });
+  const box = el('div', { class: 'plan-box', hidden: true },
+    el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Em quantas vezes?' }), shortcuts, countInput),
+    el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'O valor digitado é' }), amountIs),
+    preview);
+
+  function sync() {
+    const n = Number(countInput.value);
+    state.count = n;
+    for (const chip of shortcuts.children) chip.setAttribute('aria-pressed', String(Number(chip.dataset.count) === n));
+    const plan = state.mode === 'plan';
+    box.hidden = !plan;
+    amountLabel.textContent = plan ? (state.amountIs === 'each' ? 'Valor de cada parcela' : 'Valor total') : 'Valor';
+    dateLabel.textContent = plan ? '1ª parcela em' : 'Data';
+    if (!plan) return;
+    if (!Number.isInteger(n) || n < 2 || n > 120) {
+      preview.textContent = 'Escolha de 2 a 120 parcelas.';
+      return;
+    }
+    const cents = amount.cents;
+    const each = state.amountIs === 'each' ? cents : Math.floor(cents / n);
+    const total = state.amountIs === 'each' ? cents * n : cents;
+    const firstMonth = (date.value || todayISO()).slice(0, 7);
+    const lastMonth = shiftMonth(firstMonth, n - 1);
+    const rest = state.amountIs === 'each' ? 0 : total - each * n;
+    preview.textContent = cents > 0
+      ? `${n}x de ${money(each)}${rest ? ` (as ${rest} primeiras com 1 centavo a mais)` : ''} = ${money(total)}. Uma parcela por mês, de ${monthNameShort(firstMonth)}/${firstMonth.slice(0, 4)} a ${monthNameShort(lastMonth)}/${lastMonth.slice(0, 4)}. Você não precisa lançar de novo.`
+      : `${n} parcelas mensais. Digite o valor acima.`;
+  }
+  countInput.addEventListener('input', sync);
+  amount.input.addEventListener('input', sync);
+  date.wrapper.addEventListener('click', () => requestAnimationFrame(sync));
+  date.wrapper.addEventListener('change', sync);
+
+  const control = segmented([{ value: 'single', label: 'À vista' }, { value: 'plan', label: 'Parcelado' }], 'single', {
+    label: 'Forma de pagamento',
+    onChange: (value) => {
+      state.mode = value;
+      sync();
+    },
+  });
+  return {
+    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Forma de pagamento' }), control),
+    box,
+    state,
+    reset() {
+      state.mode = 'single';
+      control.querySelector('[data-value="single"]').click();
+    },
+    show(visible) {
+      control.parentElement.hidden = !visible;
+    },
   };
 }
 
@@ -81,7 +160,8 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
   const description = el('input', { class: 'input', type: 'text', name: 'description', maxlength: 120, placeholder: kind === 'expense' ? 'Ex.: compra do mês' : 'Ex.: salário de novembro', value: entry?.description ?? '' });
   const categories = el('div', { class: 'chips', role: 'group', 'aria-label': 'Categoria' });
   const date = dateField(entry?.occurred_on);
-  const visibility = editing ? { wrapper: null, shared: entry.shared } : visibilityField(ctx, ctx.state.scope === 'couple');
+  const target = editing ? { wrapper: null, shared: entry.shared } : destination(ctx);
+  const payment = editing ? null : paymentFields(amount, date);
 
   const paintCategories = () => {
     categories.replaceChildren();
@@ -107,20 +187,25 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
         kind = value;
         categoryId = null;
         description.placeholder = kind === 'expense' ? 'Ex.: compra do mês' : 'Ex.: salário de novembro';
+        if (kind !== 'expense') payment.reset();
+        payment.show(kind === 'expense');
         paintCategories();
       },
     },
   );
   paintCategories();
+  payment?.show(kind === 'expense');
 
   const submit = submitButton(editing ? 'Salvar alterações' : 'Salvar');
   const form = el('form', { class: 'form', novalidate: true },
     kindControl,
     amount.wrapper,
+    payment?.wrapper,
+    payment?.box,
     el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Categoria' }), categories),
     el('label', { class: 'field' }, el('span', { class: 'field__label', text: 'Descrição (opcional)' }), description),
     date.wrapper,
-    visibility.wrapper,
+    target.wrapper,
     submit);
 
   form.addEventListener('submit', async (event) => {
@@ -129,14 +214,24 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
     if (amount.cents <= 0) return formError(form, 'Digite o valor.');
     if (!categoryId) return formError(form, 'Escolha uma categoria.');
     if (!isValidISODate(date.value)) return formError(form, 'Escolha uma data válida.');
+    const parcelado = payment?.state.mode === 'plan';
+    const count = payment?.state.count;
+    if (parcelado && (!Number.isInteger(count) || count < 2 || count > 120)) return formError(form, 'Escolha de 2 a 120 parcelas.');
+    if (parcelado && payment.state.amountIs === 'total' && amount.cents < count) return formError(form, 'O total é pequeno demais para tantas parcelas.');
     formError(form, null);
     setBusy(submit, true);
     try {
-      if (editing) {
+      if (parcelado) {
+        await api.createPlan({
+          id, kind, category_id: categoryId, description: description.value, first_on: date.value, installments: count, shared: target.shared,
+          ...(payment.state.amountIs === 'each' ? { installment_cents: amount.cents } : { total_cents: amount.cents }),
+        });
+        toast(`Parcelado em ${count}x. As próximas parcelas já estão nos meses seguintes.`);
+      } else if (editing) {
         await api.updateEntry(id, { amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, description: description.value });
         toast('Lançamento atualizado.');
       } else {
-        await api.createEntry({ id, kind, amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, description: description.value, shared: visibility.shared });
+        await api.createEntry({ id, kind, amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, description: description.value, shared: target.shared });
         toast(kind === 'expense' ? 'Saída registrada.' : 'Entrada registrada.');
       }
       ctx.sheet.close();
@@ -158,6 +253,8 @@ export function openEntryDetails(ctx, entry) {
     el('dt', { text: 'Valor' }), el('dd', { class: entry.kind === 'income' ? 'amount--income' : 'amount--expense', text: `${entry.kind === 'income' ? '+' : '−'} ${money(entry.amount_cents)}` }),
     el('dt', { text: 'Categoria' }), el('dd', { text: `${entry.category.icon} ${entry.category.name}` }),
     el('dt', { text: 'Data' }), el('dd', { text: formatDate(entry.occurred_on) }),
+    entry.plan ? el('dt', { text: 'Parcela' }) : null,
+    entry.plan ? el('dd', { text: entry.plan.number ? `${entry.plan.number} de ${entry.plan.of}` : 'Antecipação de parcelas' }) : null,
     entry.description ? el('dt', { text: 'Descrição' }) : null, entry.description ? el('dd', { text: entry.description }) : null,
     el('dt', { text: 'Quem vê' }), el('dd', { text: entry.shared ? 'Nós dois' : 'Só você (privado)' }),
     el('dt', { text: 'Lançado por' }), el('dd', { text: `${entry.author.name} · ${formatDateTime(entry.created_at)}` }),
@@ -170,7 +267,11 @@ export function openEntryDetails(ctx, entry) {
     edit.addEventListener('click', () => openEntryForm(ctx, { entry }));
     actions.append(edit);
   }
-  if (entry.can_delete) {
+  if (entry.plan) {
+    const open = el('button', { class: 'btn btn--soft', type: 'button' }, icon('list'), 'Ver parcelamento');
+    open.addEventListener('click', () => openPlanDetails(ctx, entry.plan.id));
+    actions.append(open);
+  } else if (entry.can_delete) {
     const remove = el('button', { class: 'btn btn--danger', type: 'button' }, icon('trash-2'), 'Remover');
     remove.addEventListener('click', () => removeEntry(ctx, entry));
     actions.append(remove);
@@ -228,12 +329,12 @@ export function openInvestmentForm(ctx, { preset } = {}) {
   });
   const goal = moneyField({ label: 'Meta (opcional)', name: 'goal', hint: 'Quanto você quer juntar nessa caixinha.' });
   const initial = moneyField({ label: 'Quanto já tem guardado? (opcional)', name: 'initial', hint: 'Entra como saldo inicial: não conta como investido neste mês.' });
-  const visibility = visibilityField(ctx, ctx.state.scope === 'couple');
+  const target = destination(ctx);
   const submit = submitButton('Criar caixinha');
   const form = el('form', { class: 'form', novalidate: true },
     el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Tipo' }), kinds),
     el('label', { class: 'field' }, el('span', { class: 'field__label', text: 'Nome' }), name),
-    goal.wrapper, initial.wrapper, visibility.wrapper, submit);
+    goal.wrapper, initial.wrapper, target.wrapper, submit);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -242,7 +343,7 @@ export function openInvestmentForm(ctx, { preset } = {}) {
     formError(form, null);
     setBusy(submit, true);
     try {
-      await api.createInvestment({ id, name: name.value, kind, goal_cents: goal.cents > 0 ? goal.cents : null, shared: visibility.shared });
+      await api.createInvestment({ id, name: name.value, kind, goal_cents: goal.cents > 0 ? goal.cents : null, shared: target.shared });
       if (initial.cents > 0) {
         await api.addMove(id, { id: newId(), type: 'inicial', amount_cents: initial.cents, occurred_on: todayISO(), note: 'Saldo inicial' });
       }
@@ -446,4 +547,144 @@ export function openCategoryForm(ctx, { category = null, onSaved } = {}) {
     }
   });
   ctx.sheet.open(category ? 'Editar categoria' : 'Nova categoria', form);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Parcelamentos                                                             */
+/* ------------------------------------------------------------------------ */
+
+const monthYear = (isoDate) => `${monthNameShort(isoDate.slice(0, 7))}/${isoDate.slice(0, 4)}`;
+
+/** Detalhes de um parcelamento: parcelas, antecipar e cancelar. */
+export async function openPlanDetails(ctx, planId) {
+  let data;
+  try {
+    data = await api.plan(planId);
+  } catch (error) {
+    toast(error.message, { type: 'error' });
+    return;
+  }
+  const { plan, entries } = data;
+  const label = plan.description || plan.category.name;
+  const summary = el('dl', { class: 'details-list' },
+    el('dt', { text: 'Parcela' }), el('dd', { class: 'amount--expense', text: `${money(plan.installment_cents ?? 0)} por mês` }),
+    el('dt', { text: 'Total' }), el('dd', { text: `${money(plan.total_cents)} em ${plan.installments}x` }),
+    el('dt', { text: 'Já passaram' }), el('dd', { text: `${plan.paid_count} de ${plan.installments} · ${money(plan.paid_cents)}` }),
+    el('dt', { text: 'Faltam' }), el('dd', { text: plan.remaining_count ? `${plan.remaining_count} · ${money(plan.remaining_cents)}` : 'Nenhuma: parcelamento concluído' }),
+    plan.next_on ? el('dt', { text: 'Próxima' }) : null, plan.next_on ? el('dd', { text: formatDate(plan.next_on) }) : null,
+    el('dt', { text: 'Categoria' }), el('dd', { text: `${plan.category.icon} ${plan.category.name}` }),
+    el('dt', { text: 'Quem vê' }), el('dd', { text: plan.shared ? 'Nós dois' : 'Só você' }),
+    el('dt', { text: 'Lançado por' }), el('dd', { text: plan.owner.name }));
+
+  const rows = el('ul', { class: 'list' });
+  for (const entry of entries) {
+    rows.append(el('li', { class: ['item', 'item--compact', entry.future ? null : 'is-past'] },
+      el('span', { class: 'item__icon', 'aria-hidden': 'true', text: entry.future ? '🗓️' : '✅' }),
+      el('span', { class: 'item__main' },
+        el('span', { class: 'item__title', text: entry.installment_no ? `Parcela ${entry.installment_no}/${plan.installments}` : 'Antecipação' }),
+        el('span', { class: 'item__meta', text: formatDate(entry.occurred_on) })),
+      el('span', { class: 'item__amount', text: money(entry.amount_cents) }),
+      el('span', { 'aria-hidden': 'true' })));
+  }
+  const list = el('details', { class: 'data-details' }, el('summary', { text: `Ver as ${entries.length} parcelas` }), rows);
+
+  const actions = el('div', { class: 'actions-row' });
+  if (plan.can_manage && plan.remaining_count > 0) {
+    const anticipate = el('button', { class: 'btn btn--primary', type: 'button' }, icon('arrow-down-left'), 'Antecipar parcelas');
+    anticipate.addEventListener('click', () => openAnticipateForm(ctx, plan, entries));
+    const cancel = el('button', { class: 'btn btn--ghost', type: 'button' }, icon('x'), 'Cancelar futuras');
+    cancel.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'Cancelar as parcelas futuras?',
+        text: `${plan.remaining_count} parcela(s) de "${label}" (${money(plan.remaining_cents)}) deixam de aparecer nos próximos meses. As que já passaram continuam.`,
+        okLabel: 'Cancelar parcelas',
+      });
+      if (!ok) return;
+      await runPlanAction(ctx, () => api.cancelPlan(plan.id, 'future'), 'Parcelas futuras canceladas.');
+    });
+    actions.append(anticipate, cancel);
+  }
+  if (plan.can_manage) {
+    const remove = el('button', { class: 'btn btn--danger', type: 'button' }, icon('trash-2'), 'Excluir tudo');
+    remove.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'Excluir o parcelamento inteiro?',
+        text: `Todas as parcelas de "${label}", inclusive as que já passaram, saem dos meses. Use só se lançou por engano.`,
+        okLabel: 'Excluir',
+      });
+      if (!ok) return;
+      await runPlanAction(ctx, () => api.cancelPlan(plan.id, 'all'), 'Parcelamento excluído.');
+    });
+    actions.append(remove);
+  }
+  ctx.sheet.open(`${plan.category.icon} ${label}`,
+    summary,
+    list,
+    actions.childElementCount ? actions : el('p', { class: 'form-hint', text: 'Somente quem lançou (ou o administrador, no casal) antecipa ou cancela parcelas.' }));
+}
+
+async function runPlanAction(ctx, action, message) {
+  try {
+    await action();
+    toast(message);
+    ctx.sheet.close();
+    ctx.refresh();
+  } catch (error) {
+    toast(error.message, { type: 'error' });
+  }
+}
+
+/** Antecipar: as últimas parcelas viram um lançamento só, com o valor pago. */
+function openAnticipateForm(ctx, plan, entries) {
+  const id = newId();
+  const future = entries.filter((entry) => entry.future && entry.installment_no).sort((a, b) => (a.occurred_on < b.occurred_on ? 1 : -1));
+  const max = plan.remaining_count;
+  let count = max;
+  const sumOf = (n) => future.slice(0, n).reduce((total, entry) => total + entry.amount_cents, 0);
+
+  const paid = moneyField({ label: 'Quanto você pagou?', big: true, initialCents: sumOf(count), hint: 'Teve desconto? Digite o valor que pagou de verdade.' });
+  const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Quantas parcelas' });
+  const options = [...new Set([1, 2, 3, 6, 12].filter((n) => n < max).concat(max))];
+  const detail = el('p', { class: 'form-hint' });
+  const sync = () => {
+    for (const chip of chips.children) chip.setAttribute('aria-pressed', String(Number(chip.dataset.count) === count));
+    const chosen = future.slice(0, count);
+    const lastKept = future[count]?.occurred_on;
+    detail.textContent = `${count} parcela(s) somam ${money(sumOf(count))}. ${count === max ? 'O parcelamento fica quitado.' : `As últimas saem primeiro: a nova última parcela fica em ${monthYear(lastKept ?? chosen.at(-1).occurred_on)}.`}`;
+  };
+  for (const n of options) {
+    const chip = el('button', { class: 'chip', type: 'button', dataset: { count: String(n) }, text: n === max ? `Todas (${n})` : String(n) });
+    chip.addEventListener('click', () => {
+      count = n;
+      paid.cents = sumOf(n);
+      sync();
+    });
+    chips.append(chip);
+  }
+  sync();
+  const date = dateField(todayISO(), 'Data do pagamento');
+  const submit = submitButton('Antecipar');
+  const form = el('form', { class: 'form', novalidate: true },
+    el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Quantas parcelas?' }), chips, detail),
+    paid.wrapper, date.wrapper, submit);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    if (paid.cents <= 0) return formError(form, 'Digite o valor pago.');
+    if (paid.cents > sumOf(count)) return formError(form, 'O valor pago não pode ser maior que a soma das parcelas.');
+    if (!isValidISODate(date.value)) return formError(form, 'Escolha uma data válida.');
+    formError(form, null);
+    setBusy(submit, true);
+    try {
+      const result = await api.anticipatePlan(plan.id, { id, count, paid_cents: paid.cents, occurred_on: date.value });
+      toast(result.discount_cents ? `Parcelas antecipadas com ${money(result.discount_cents)} de desconto.` : 'Parcelas antecipadas.');
+      ctx.sheet.close();
+      ctx.refresh();
+    } catch (error) {
+      formError(form, error.message);
+    } finally {
+      setBusy(submit, false);
+    }
+  });
+  ctx.sheet.open(`Antecipar · ${plan.description || plan.category.name}`, form);
 }

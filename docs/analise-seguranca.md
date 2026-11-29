@@ -19,7 +19,7 @@ real (Cloudflare D1) e sem nenhum dado fictício.
 | Área de investimentos melhor | "Caixinhas" com tipo, meta e barra de progresso, aporte, resgate, **atualizar saldo** (a diferença vira rendimento ou perda), saldo inicial e histórico. |
 | Simples, intuitivo e no celular | Navegação inferior, botões grandes, valor digitado como no app do banco, categorias com emoji, "Desfazer", textos curtos. |
 
-Validação: **56 testes automatizados** (API, privacidade, permissões, centavos, configuração do deploy e
+Validação: **65 testes automatizados** (API, privacidade, permissões, centavos, configuração do deploy e
 guardas de segurança) e um **teste de ponta a ponta com 2 pessoas** (computador + iPhone) no servidor local
 da Cloudflare (`wrangler dev`): 36 verificações, nenhum erro de console, de CSP ou do servidor.
 
@@ -98,10 +98,14 @@ botões na interface é só conveniência: tentar acessar diretamente um item de
 | Lançamento/caixinha "Nós dois" | ✅ | ✅ | ❌ | ❌ |
 | Totais e relatórios | só do que a pessoa pode ver | idem | idem | idem |
 
-- **"Meu"** mostra tudo o que a própria pessoa lançou (privado e do casal). **"Nós dois"** mostra só o que
-  qualquer um dos dois marcou para o casal.
-- Ao **encerrar** o compartilhamento, os itens do casal somem para quem não os lançou e continuam com o
-  dono. Se o **mesmo** casal voltar a compartilhar, eles reaparecem.
+- **As abas são independentes:** "Meu" mostra só os itens da pessoa que não são do casal; "Nós dois"
+  mostra só os itens do casal. Nenhum valor é somado nas duas. A aba aberta no momento do lançamento
+  decide onde ele fica.
+- **Parcelamentos** seguem a mesma regra: cada parcela é um lançamento comum do mês dela, na aba em
+  que o parcelamento foi criado. Antecipar e cancelar ficam com quem lançou (e com o administrador,
+  no casal).
+- Ao **encerrar** o compartilhamento, os itens do casal somem para quem não os lançou e voltam para o
+  "Meu" de quem os lançou. Se o **mesmo** casal voltar a compartilhar, eles voltam ao "Nós dois".
 - Uma terceira pessoa nunca vê itens de um casal do qual não faz parte.
 - A atividade do administrador mostra ações (ex.: "Marina adicionou um lançamento do casal"), **nunca**
   valores, descrições ou itens privados.

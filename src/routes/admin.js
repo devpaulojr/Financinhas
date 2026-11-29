@@ -9,7 +9,7 @@ import { first, all, run, statement, nowIso, newId, addMinutes, audit } from '..
 import { cleanEmail, cleanText, oneOf, uuid } from '../lib/validate.js';
 import { randomCode, sha256Hex, formatCode } from '../lib/crypto.js';
 import { activePartnership } from './partnership.js';
-import { assertAdmin } from './access.js';
+import { assertAdmin, scopeFilter } from './access.js';
 
 const CODE_VALID_DAYS = 7;
 
@@ -138,6 +138,9 @@ const ACTION_LABELS = {
   entry_added: 'adicionou um lançamento do casal',
   entry_edited: 'editou um lançamento do casal',
   entry_removed: 'removeu um lançamento do casal',
+  plan_added: 'criou um parcelamento do casal',
+  plan_anticipated: 'antecipou parcelas do casal',
+  plan_cancelled: 'cancelou parcelas do casal',
   investment_created: 'criou uma caixinha do casal',
   investment_edited: 'editou uma caixinha do casal',
   investment_removed: 'removeu uma caixinha do casal',
@@ -189,14 +192,8 @@ function centsToDecimal(cents) {
 export async function exportCsv(env, session, query) {
   assertAdmin(session);
   const scope = query.get('scope') === 'couple' ? 'couple' : 'me';
-  let where = 'e.owner_id = ?';
-  let params = [session.user.id];
-  if (scope === 'couple') {
-    const partnership = await activePartnership(env, session.user.id);
-    if (!partnership) throw conflict('O compartilhamento do casal não está ativo.');
-    where = 'e.partnership_id = ?';
-    params = [partnership.id];
-  }
+  const partnership = await activePartnership(env, session.user.id);
+  const { where, params } = scopeFilter(scope, session, partnership, 'e');
   const rows = await all(env.DB,
     `SELECT e.occurred_on, e.kind, c.name AS category, e.description, e.amount_cents, e.partnership_id, u.name AS author
        FROM entries e JOIN categories c ON c.id = e.category_id JOIN users u ON u.id = e.owner_id
@@ -210,7 +207,7 @@ export async function exportCsv(env, session, query) {
       row.category,
       row.description,
       centsToDecimal(row.amount_cents),
-      row.partnership_id ? 'Nós dois' : 'Só eu',
+      scope === 'couple' ? 'Nós dois' : 'Meu',
       row.author,
     ]);
   }

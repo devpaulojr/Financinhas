@@ -10,7 +10,7 @@ import { notFound, forbidden, conflict, invalid } from '../lib/http.js';
 import { first, all, run, nowIso, statement, audit } from '../lib/db.js';
 import { uuid, cents, optionalCents, date, cleanText, oneOf, monthRange } from '../lib/validate.js';
 import { activePartnership } from './partnership.js';
-import { canSee, isAdmin } from './access.js';
+import { canSee, isAdmin, scopeFilter } from './access.js';
 
 export const INVESTMENT_KINDS = ['reserva', 'renda_fixa', 'tesouro', 'acoes', 'previdencia', 'cripto', 'objetivo', 'outro'];
 const MOVE_TYPES = ['inicial', 'aporte', 'resgate', 'rendimento', 'perda'];
@@ -38,9 +38,9 @@ function permissions(row, session, partnership) {
   const sharedActive = Boolean(row.partnership_id && partnership && row.partnership_id === partnership.id);
   return {
     mine,
-    shared: Boolean(row.partnership_id),
+    shared: sharedActive,
     can_edit: isAdmin(session) && (mine || sharedActive),
-    can_delete: (mine && !row.partnership_id) || (isAdmin(session) && (mine || sharedActive)),
+    can_delete: (mine && !sharedActive) || (isAdmin(session) && (mine || sharedActive)),
   };
 }
 
@@ -80,18 +80,7 @@ export async function listInvestments(env, session, query) {
   const range = currentMonthRange(query);
   const scope = query.get('scope') ?? 'me';
   const partnership = await activePartnership(env, session.user.id);
-  let where;
-  let params;
-  if (scope === 'couple') {
-    if (!partnership) throw conflict('O compartilhamento do casal não está ativo.');
-    where = 'i.partnership_id = ?';
-    params = [partnership.id];
-  } else if (scope === 'me') {
-    where = 'i.owner_id = ? AND i.partnership_id IS NULL';
-    params = [session.user.id];
-  } else {
-    throw invalid('Escopo inválido.', { scope: 'Use me ou couple' });
-  }
+  const { where, params } = scopeFilter(scope, session, partnership, 'i');
   const rows = await all(
     env.DB,
     `${SELECT_INVESTMENT} WHERE ${where} AND i.deleted_at IS NULL GROUP BY i.id ORDER BY i.created_at`,
