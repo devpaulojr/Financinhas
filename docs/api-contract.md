@@ -8,6 +8,7 @@ Implementada em `src/worker.js` (rotas) e `src/routes/*` (regras). Mesma origem 
 - **Requisições que alteram dados** (`POST`, `PATCH`, `DELETE`): mesma origem (`Origin`/`Sec-Fetch-Site`),
   `Content-Type: application/json` (exceto `DELETE`) e corpo de até 16 KB.
 - **Dinheiro:** sempre `*_cents`, inteiro positivo (1 a 100.000.000.000). Datas: `YYYY-MM-DD`. Mês: `YYYY-MM`.
+- **Período (mês em que conta):** lançamentos, parcelas e movimentos de caixinha têm `period` (`YYYY-MM`), separado da data. Se não for enviado, é calculado pela data e pelo dia de virada da aba: o da pessoa no "Meu" e o do casal no "Nós dois" (`cycle_day`, de 1 a 28). Com dia 25, tudo a partir de 25/11 conta em dezembro. Resumo, listas e investido filtram por `period`.
 - **Ids** de lançamentos, caixinhas e movimentos são UUIDs gerados no aparelho: reenviar o mesmo id não duplica.
 - **Escopo** `scope=me` (aba "Meu": itens da pessoa fora do casal) ou `scope=couple` (aba "Nós dois": só itens do casal; exige compartilhamento ativo). As abas nunca se somam.
 - **Erros:** `{ "error": { "code": "...", "message": "...", "fields": { ... } } }`
@@ -45,6 +46,7 @@ hexadecimal — calculada no aparelho (`public/assets/js/password-key.js`). A se
 | --- | --- |
 | `GET /me` | `{ user: { id, email, name, role }, is_admin, partnership, categories[] }` |
 | `GET /me/activity` | `{ events: [{ what, at, alert }] }` — histórico de segurança da própria conta |
+| `PATCH /me/cycle` | corpo `{ cycle_day }` (1–28): dia em que vira o mês do "Meu"; vale para os próximos lançamentos |
 | `POST /me/password` | corpo `{ currentKey, newKey }`; encerra as sessões dos outros aparelhos |
 
 ## Compartilhamento do casal
@@ -54,6 +56,7 @@ hexadecimal — calculada no aparelho (`public/assets/js/password-key.js`). A se
 | `GET /partnership` | — | `{ partnership, candidates[] }` |
 | `POST /partnership/request` | `{ partnerId }` | `{ partnership }` com `status: "pending"`, `direction: "outgoing"` |
 | `POST /partnership/accept` | `{}` | só a pessoa convidada; `status: "active"` |
+| `POST /partnership/cycle` | `{ cycle_day }` | dia em que vira o mês do "Nós dois" (qualquer um dos dois) |
 | `POST /partnership/end` | `{}` | cancelar, recusar ou encerrar (qualquer um dos dois) |
 
 `partnership` = `{ id, status, direction, partner: { id, name }, since }` ou `null`.
@@ -64,7 +67,7 @@ hexadecimal — calculada no aparelho (`public/assets/js/password-key.js`). A se
 | --- | --- | --- |
 | `GET /summary?scope&month` | — | `{ income_cents, expense_cents, invested_cents, leftover_cents, entries_count, categories[], series[12] }` |
 | `GET /entries?scope&month` | — | `{ entries[] }` |
-| `POST /entries` | `{ id, kind: "income"\|"expense", amount_cents, category_id, occurred_on, description?, shared? }` | `201` (criado) ou `200` (reenvio) |
+| `POST /entries` | `{ id, kind: "income"\|"expense", amount_cents, category_id, occurred_on, period?, description?, shared? }` | `201` (criado) ou `200` (reenvio) |
 | `PATCH /entries/:id` | `{ amount_cents?, category_id?, occurred_on?, description? }` | **somente administrador**, nos próprios e nos do casal |
 | `DELETE /entries/:id` | — | dono; administrador também nos do casal |
 | `POST /entries/:id/restore` | `{}` | desfaz a remoção (quem removeu, até 7 dias) |

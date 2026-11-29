@@ -243,3 +243,32 @@ export function segmented(options, selected, { label, onChange } = {}) {
 export function clearNode(node) {
   return clear(node);
 }
+
+/* ------------------------------------------------------------------------ */
+/* Período (mês em que conta) e dia de virada                                */
+/* ------------------------------------------------------------------------ */
+
+/** '2026-11-28' com virada no dia 25 → '2026-12'. Dia 1 = mês do calendário. */
+export function periodOf(isoDate, cycleDay = 1) {
+  const month = isoDate.slice(0, 7);
+  return cycleDay > 1 && Number(isoDate.slice(8, 10)) >= cycleDay ? shiftMonth(month, 1) : month;
+}
+
+/** Dia de virada da aba: "Meu" usa o da pessoa; "Nós dois", o do casal. */
+export function cycleDayOf(ctx, scope = ctx.state.scope) {
+  if (scope === 'couple') return ctx.state.me.partnership?.cycle_day ?? 1;
+  return ctx.state.me.user.cycle_day ?? 1;
+}
+
+/** Período em andamento hoje na aba. */
+export function currentPeriod(ctx, scope = ctx.state.scope) {
+  return periodOf(todayISO(), cycleDayOf(ctx, scope));
+}
+
+/** Datas que o período cobre: dezembro com virada 25 → 25/11 a 24/12. */
+export function periodRangeLabel(month, cycleDay) {
+  if (!cycleDay || cycleDay === 1) return null;
+  const previous = shiftMonth(month, -1);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(cycleDay)}/${previous.slice(5, 7)} a ${pad(cycleDay - 1)}/${month.slice(5, 7)}`;
+}

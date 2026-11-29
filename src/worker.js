@@ -6,11 +6,14 @@
  */
 
 import { json, errorResponse, readJson, assertSameOrigin, notFound, HttpError } from './lib/http.js';
-import { all } from './lib/db.js';
+import { all, run, first } from './lib/db.js';
 import {
   login, redeemCode, logout, logoutEverywhere, changePassword, requireSession, loadSession, clearSessionCookie,
 } from './auth.js';
-import { partnershipSummary, getPartnership, requestPartnership, acceptPartnership, endPartnership } from './routes/partnership.js';
+import {
+  partnershipSummary, getPartnership, requestPartnership, acceptPartnership, endPartnership, setCoupleCycle,
+} from './routes/partnership.js';
+import { cleanCycleDay } from './lib/period.js';
 import { listEntries, createEntry, updateEntry, deleteEntry, restoreEntry } from './routes/entries.js';
 import {
   listInvestments, createInvestment, updateInvestment, deleteInvestment, listMoves, addMove, deleteMove,
@@ -47,12 +50,19 @@ const ROUTES = [
 
   ['GET', '/me', async ({ env, session }) => {
     const categories = await all(env.DB, 'SELECT id, kind, name, icon FROM categories WHERE archived_at IS NULL ORDER BY kind, sort_order, name');
+    const own = await first(env.DB, 'SELECT cycle_day FROM users WHERE id = ?', session.user.id);
     return json({
-      user: session.user,
+      user: { ...session.user, cycle_day: own?.cycle_day ?? 1 },
       is_admin: session.user.role === 'admin',
       partnership: await partnershipSummary(env, session.user.id),
       categories,
     });
+  }],
+  // Dia em que vira o "Meu" mês (ex.: 25 para quem recebe o salário adiantado).
+  ['PATCH', '/me/cycle', async ({ env, session, body }) => {
+    const day = cleanCycleDay(body.cycle_day);
+    await run(env.DB, 'UPDATE users SET cycle_day = ?, updated_at = ? WHERE id = ?', day, new Date().toISOString(), session.user.id);
+    return json({ cycle_day: day });
   }],
   ['GET', '/me/activity', async ({ env, session }) => json(await myActivity(env, session))],
   ['POST', '/me/password', async ({ env, session, body }) => {
@@ -63,6 +73,7 @@ const ROUTES = [
   ['GET', '/partnership', async ({ env, session }) => json(await getPartnership(env, session))],
   ['POST', '/partnership/request', async ({ env, session, body }) => json({ partnership: await requestPartnership(env, session, body) })],
   ['POST', '/partnership/accept', async ({ env, session }) => json({ partnership: await acceptPartnership(env, session) })],
+  ['POST', '/partnership/cycle', async ({ env, session, body }) => json({ partnership: await setCoupleCycle(env, session, body) })],
   ['POST', '/partnership/end', async ({ env, session }) => json({ partnership: await endPartnership(env, session) })],
 
   ['GET', '/summary', async ({ env, session, url }) => json(await getSummary(env, session, url.searchParams))],

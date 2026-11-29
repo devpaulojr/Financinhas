@@ -93,6 +93,8 @@ export const api = Object.freeze({
   me: () => request('GET', '/me'),
   changePassword: (body) => request('POST', '/me/password', { body }),
   myActivity: () => request('GET', '/me/activity'),
+  setMyCycle: (day) => request('PATCH', '/me/cycle', { body: { cycle_day: day } }),
+  setCoupleCycle: (day) => request('POST', '/partnership/cycle', { body: { cycle_day: day } }),
 
   partnership: () => request('GET', '/partnership'),
   requestPartnership: (partnerId) => request('POST', '/partnership/request', { body: { partnerId } }),

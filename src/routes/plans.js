@@ -21,6 +21,7 @@ import { uuid, cents, date, cleanText, oneOf, isIsoDate, MAX_CENTS } from '../li
 import { activePartnership } from './partnership.js';
 import { canSee, isAdmin, scopeFilter } from './access.js';
 import { validCategory } from './entries.js';
+import { resolvePeriod, shiftPeriod } from '../lib/period.js';
 
 const MIN_INSTALLMENTS = 2;
 const MAX_INSTALLMENTS = 120;
@@ -163,6 +164,8 @@ export async function createPlan(env, session, body) {
     return { status: 200, body: { plan: present(row, session, partnership), replayed: true } };
   }
 
+  // 1ª parcela conta no período escolhido (ou no da data); as seguintes, um mês depois cada.
+  const firstPeriod = await resolvePeriod(env, { explicit: body.first_period, date: firstOn, ownerId: session.user.id, partnershipId });
   const now = nowIso();
   const statements = [
     statement(env.DB,
@@ -170,9 +173,9 @@ export async function createPlan(env, session, body) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id, session.user.id, partnershipId, kind, categoryId, description, total, n, firstOn, now, now),
     ...amounts.map((amount, i) => statement(env.DB,
-      `INSERT INTO entries (id, owner_id, partnership_id, kind, category_id, amount_cents, occurred_on, description, created_at, updated_at, updated_by, plan_id, installment_no)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      newId(), session.user.id, partnershipId, kind, categoryId, amount, dates[i], description, now, now, session.user.id, id, i + 1)),
+      `INSERT INTO entries (id, owner_id, partnership_id, kind, category_id, amount_cents, occurred_on, period, description, created_at, updated_at, updated_by, plan_id, installment_no)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      newId(), session.user.id, partnershipId, kind, categoryId, amount, dates[i], shiftPeriod(firstPeriod, i), description, now, now, session.user.id, id, i + 1)),
   ];
   try {
     await env.DB.batch(statements); // tudo ou nada
@@ -194,7 +197,7 @@ export async function getPlan(env, session, id) {
   const today = todayBR();
   const { row, partnership } = await loadVisible(env, session, uuid(id), today);
   const entries = await all(env.DB,
-    `SELECT id, installment_no, occurred_on, amount_cents FROM entries
+    `SELECT id, installment_no, occurred_on, period, amount_cents FROM entries
       WHERE plan_id = ? AND deleted_at IS NULL ORDER BY occurred_on, installment_no`, row.id);
   return {
     plan: present(row, session, partnership),
@@ -225,15 +228,16 @@ export async function anticipatePlan(env, session, id, body) {
   const occurredOn = body.occurred_on ? date(body.occurred_on) : today;
   const label = row.description || row.category_name;
   const description = `${label} · antecipação de ${body.count} parcela${body.count > 1 ? 's' : ''}`.slice(0, 120);
+  const period = await resolvePeriod(env, { explicit: body.period, date: occurredOn, ownerId: row.owner_id, partnershipId: row.partnership_id });
   const now = nowIso();
 
   await env.DB.batch([
     ...chosen.map((entry) => statement(env.DB,
       'UPDATE entries SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL', now, session.user.id, entry.id)),
     statement(env.DB,
-      `INSERT INTO entries (id, owner_id, partnership_id, kind, category_id, amount_cents, occurred_on, description, created_at, updated_at, updated_by, plan_id, installment_no)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
-      entryId, row.owner_id, row.partnership_id, row.kind, row.category_id, paid, occurredOn, description, now, now, session.user.id, row.id),
+      `INSERT INTO entries (id, owner_id, partnership_id, kind, category_id, amount_cents, occurred_on, period, description, created_at, updated_at, updated_by, plan_id, installment_no)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+      entryId, row.owner_id, row.partnership_id, row.kind, row.category_id, paid, occurredOn, period, description, now, now, session.user.id, row.id),
   ]);
   if (row.partnership_id) {
     await audit(env.DB, { actorId: session.user.id, action: 'plan_anticipated', targetType: 'plan', targetId: row.id, scope: 'couple', partnershipId: row.partnership_id });

@@ -40,7 +40,7 @@ seu computador) e publica o app. Passo a passo completo, convites e problemas co
 | `npm run admin` | Cria ou redefine a conta de administrador |
 | `npm run setup:local` | Banco local (pasta `.wrangler/`) com um administrador de teste |
 | `npm run dev` | App local em <http://localhost:8787> (`wrangler dev`) |
-| `npm test` | 65 testes: API, privacidade, permissões, centavos, deploy e guardas de segurança |
+| `npm test` | 73 testes: API, privacidade, permissões, centavos, deploy e guardas de segurança |
 | `npm run check:deploy` | Valida o pacote do Worker sem publicar (`wrangler deploy --dry-run`) |
 
 ## Estrutura
