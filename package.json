@@ -1,18 +1,20 @@
 {
   "name": "financinhas",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "SaaS de controle financeiro individual e do casal — frontend estático publicado no Cloudflare (Workers Static Assets / Pages).",
+  "description": "Controle financeiro individual e do casal — Cloudflare Workers (API + Static Assets) com banco D1.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "node scripts/dev-server.mjs",
-    "dev:cf": "wrangler dev",
+    "setup": "node scripts/setup.mjs",
+    "deploy": "node scripts/setup.mjs --deploy",
+    "admin": "node scripts/setup.mjs --admin",
+    "setup:local": "node scripts/setup.mjs --local",
+    "dev": "wrangler d1 migrations apply financinhas-db --local --force && wrangler dev",
     "check:deploy": "wrangler deploy --dry-run",
-    "deploy": "wrangler deploy",
     "test": "node --test"
   },
   "devDependencies": {

@@ -719,6 +719,24 @@ html {
   border-top: 6px solid var(--gold-300);
 }
 
+.steps {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: 1.4rem;
+  color: var(--slate-600);
+  line-height: 1.55;
+}
+
+.steps li::marker {
+  font-weight: 700;
+  color: var(--navy-800);
+}
+
+.steps strong {
+  color: var(--navy-900);
+}
+
 .simulator__title {
   font-size: var(--text-xl);
   font-weight: 700;

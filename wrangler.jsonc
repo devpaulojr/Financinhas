@@ -1,22 +1,40 @@
-// Financinhas — configuração do Cloudflare Workers (Static Assets)
+// Financinhas — configuração do Cloudflare Workers
 // -----------------------------------------------------------------------------
-// O projeto "financinhas" do painel Workers & Pages faz o deploy com
-// `npx wrangler deploy`, que lê este arquivo. Ele publica a pasta public/
-// na edge; public/_headers (CSP, segurança, cache) e public/_redirects são
-// aplicados pelo próprio servidor de assets.
+// Um único Worker ("financinhas") serve tudo:
+//   /api/v1/*  -> código em src/worker.js (login, lançamentos, caixinhas,
+//                 compartilhamento) usando o banco D1 "financinhas-db";
+//   o resto    -> arquivos de public/ (Static Assets), com public/_headers
+//                 (CSP e cabeçalhos de segurança) e public/_redirects.
 //
-// "name" precisa ser igual ao nome do Worker no painel.
-// Para ligar a API (Worker + D1 + R2), veja docs/deploy-cloudflare.md.
+// Primeira vez: `npm run setup` cria o banco, aplica as migrações, cria a
+// conta de administrador e publica. Nas próximas vezes: `npm run deploy`.
 {
   "name": "financinhas",
+  "main": "src/worker.js",
   "compatibility_date": "2026-09-01",
+  // Endereço financinhas.<subdominio>.workers.dev
+  "workers_dev": true,
+  // Sem URLs de preview por versão: elas usariam o mesmo banco de produção.
+  "preview_urls": false,
   "assets": {
     "directory": "./public",
-    // /dashboard serve dashboard.html e /dashboard.html redireciona para /dashboard
+    "binding": "ASSETS",
+    // A API sempre passa pelo Worker; páginas e arquivos saem direto dos assets.
+    "run_worker_first": ["/api/*"],
+    // /app serve app.html e /app.html redireciona para /app
     "html_handling": "auto-trailing-slash",
     // Rotas inexistentes recebem public/404.html com status 404 (não é SPA)
     "not_found_handling": "404-page"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "financinhas-db",
+      // Trocado automaticamente pelo `npm run setup` pelo id real do banco.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
   "observability": {
     "enabled": true
   }

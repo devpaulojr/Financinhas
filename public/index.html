@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Financinhas — controle financeiro individual e do casal</title>
-  <meta name="description" content="Controle financeiro individual e compartilhado para casais: lançamentos privados ou compartilhados, demonstrativo Real vs. Meta, análises horizontal e vertical e cálculos exatos em centavos.">
+  <meta name="description" content="Controle financeiro individual e do casal: cada pessoa com o seu espaço privado, visão compartilhada só com o aceite dos dois, caixinhas de investimento e relatórios simples. Feito para o celular.">
   <meta name="theme-color" content="#131b2e">
   <meta name="color-scheme" content="light">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:title" content="Financinhas — finanças do casal com privacidade e precisão">
-  <meta property="og:description" content="Seu dinheiro e o do casal no mesmo painel, sem misturar o que é privado.">
+  <meta property="og:description" content="Seu dinheiro e o do casal no mesmo app, sem misturar o que é privado.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/cinzel-var-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,11 +37,11 @@
         <ul class="site-nav__list">
           <li><a class="site-nav__link" href="#inicio" data-nav-link>Início</a></li>
           <li><a class="site-nav__link" href="#recursos" data-nav-link>Recursos</a></li>
-          <li><a class="site-nav__link" href="#modo-casal" data-nav-link>Modo Casal</a></li>
+          <li><a class="site-nav__link" href="#modo-casal" data-nav-link>Nós dois</a></li>
           <li><a class="site-nav__link" href="#seguranca" data-nav-link>Segurança</a></li>
         </ul>
-        <a class="btn btn--gold btn--sm site-nav__cta" href="/dashboard">
-          Acessar painel
+        <a class="btn btn--gold btn--sm site-nav__cta" href="/entrar">
+          Entrar
           <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-send"></use></svg>
         </a>
       </nav>
@@ -56,30 +56,30 @@
       <div class="container hero__grid">
         <div class="hero__copy" data-reveal>
           <p class="eyebrow eyebrow--gold">Controle financeiro individual e a dois</p>
-          <h1 class="display" id="hero-title">Finanças do casal com privacidade e precisão de centavo</h1>
+          <h1 class="display" id="hero-title">Finanças do casal com privacidade de verdade</h1>
           <p class="hero__lead">
-            Troque a planilha por um painel: o que é privado continua só seu, e o que é compartilhado vira um
-            demonstrativo Real vs. Meta com análise horizontal, vertical e acumulado do ano — calculado em centavos exatos.
+            Cada pessoa tem o seu espaço, que começa vazio e é só dela. Quando os dois aceitam, surge também a visão
+            <strong>Nós dois</strong> — apenas com o que cada um escolher compartilhar. Lançar leva segundos, direto do celular.
           </p>
           <div class="hero__actions">
-            <a class="btn btn--gold" href="/dashboard">
-              Começar agora
+            <a class="btn btn--gold" href="/entrar">
+              Entrar
               <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-send"></use></svg>
             </a>
-            <a class="btn btn--ghost" href="#recursos">Ver recursos</a>
+            <a class="btn btn--ghost" href="/entrar?codigo">Tenho um código de convite</a>
           </div>
           <ul class="hero__facts">
             <li>
               <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-lock"></use></svg>
-              Privado ou compartilhado, lançamento a lançamento
+              Privado por padrão: nem o administrador vê o que é seu
             </li>
             <li>
               <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-calculator"></use></svg>
               Centavos inteiros: a soma sempre fecha
             </li>
             <li>
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-paperclip"></use></svg>
-              Comprovantes por link temporário
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-heart-handshake"></use></svg>
+              Compartilhar só com o aceite dos dois
             </li>
           </ul>
         </div>
@@ -88,18 +88,18 @@
           <div class="preview" aria-hidden="true">
             <div class="preview__bar">
               <span class="preview__dot"></span><span class="preview__dot"></span><span class="preview__dot"></span>
-              <span class="preview__title">Real vs. Meta · Espaço do casal</span>
+              <span class="preview__title">Exemplo ilustrativo · visão Nós dois</span>
             </div>
             <div class="preview__kpis">
               <div class="preview__kpi">
-                <span class="preview__label">Receita total</span>
-                <strong class="preview__value num">R$ 12.584,30</strong>
-                <span class="preview__delta preview__delta--up">↑ 1,2% vs. orçado</span>
+                <span class="preview__label">Sobrou no mês</span>
+                <strong class="preview__value num">R$ 3.270,00</strong>
+                <span class="preview__delta preview__delta--up">entradas − saídas − investido</span>
               </div>
               <div class="preview__kpi">
-                <span class="preview__label">Resultado líquido</span>
-                <strong class="preview__value num">R$ 2.431,18</strong>
-                <span class="preview__delta preview__delta--up">↑ 6,4% vs. meta</span>
+                <span class="preview__label">Nas caixinhas</span>
+                <strong class="preview__value num">R$ 12.400,00</strong>
+                <span class="preview__delta preview__delta--up">↑ R$ 1.000,00 no mês</span>
               </div>
             </div>
             <svg class="preview__chart" viewBox="0 0 320 110" focusable="false">
@@ -121,12 +121,12 @@
               <polyline points="17,58 43,57 69,55 95,54 121,56 147,52 173,53 199,51 225,49 251,48 277,45 303,42" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <ul class="preview__rows">
-              <li class="preview__row"><span>Moradia</span><span class="tag">Casal 60/40</span><span class="num">−R$ 3.500,00</span></li>
-              <li class="preview__row"><span>Mercado e feira</span><span class="tag">Casal 50/50</span><span class="num">−R$ 1.912,47</span></li>
-              <li class="preview__row preview__row--private"><span>Presente surpresa</span><span class="tag tag--private">Privado</span><span>fora do modo casal</span></li>
+              <li class="preview__row"><span>🏠 Moradia</span><span class="tag">Nós dois</span><span class="num">−R$ 2.400,00</span></li>
+              <li class="preview__row"><span>🛒 Mercado</span><span class="tag">Nós dois</span><span class="num">−R$ 1.180,00</span></li>
+              <li class="preview__row preview__row--private"><span>🎁 Presente surpresa</span><span class="tag tag--private">Só eu</span><span>não aparece para o par</span></li>
             </ul>
           </div>
-          <figcaption class="visually-hidden">Prévia ilustrativa do painel com indicadores, gráfico mensal e linhas do demonstrativo.</figcaption>
+          <figcaption class="visually-hidden">Ilustração do app com valores de exemplo: sobra do mês, caixinhas e lançamentos do casal.</figcaption>
         </figure>
       </div>
     </section>
@@ -137,32 +137,35 @@
         <div class="split__visual" data-reveal>
           <div class="statement-card" aria-hidden="true">
             <div class="statement-card__head">
-              <span>Demonstrativo</span><span>Realizado</span><span>Meta</span><span>Desvio</span>
+              <span>Exemplo de mês</span><span>Valor</span><span>Quem vê</span><span>Quem lançou</span>
             </div>
-            <div class="statement-card__row statement-card__row--group"><span>(+) Receitas</span><span class="num">12.584,30</span><span class="num">12.430,00</span><span class="is-up">+1,2%</span></div>
-            <div class="statement-card__row"><span>Salários</span><span class="num">12.058,00</span><span class="num">12.058,00</span><span>0,0%</span></div>
-            <div class="statement-card__row"><span>Rendimentos</span><span class="num">526,30</span><span class="num">372,00</span><span class="is-up">+41,5%</span></div>
-            <div class="statement-card__row statement-card__row--group"><span>(−) Despesas fixas</span><span class="num">−5.695,43</span><span class="num">−5.720,00</span><span class="is-up">+0,4%</span></div>
-            <div class="statement-card__row statement-card__row--group"><span>(−) Despesas variáveis</span><span class="num">−4.457,69</span><span class="num">−4.180,00</span><span class="is-down">−6,6%</span></div>
-            <div class="statement-card__row statement-card__row--total"><span>(=) Resultado líquido</span><span class="num">2.431,18</span><span class="num">2.530,00</span><span class="is-down">−3,9%</span></div>
+            <div class="statement-card__row statement-card__row--group"><span>(+) Entradas</span><span class="num">8.200,00</span><span></span><span></span></div>
+            <div class="statement-card__row"><span>💼 Salário</span><span class="num">6.500,00</span><span>Só eu</span><span>Você</span></div>
+            <div class="statement-card__row"><span>💰 Extra</span><span class="num">1.700,00</span><span>Só eu</span><span>Você</span></div>
+            <div class="statement-card__row statement-card__row--group"><span>(−) Saídas</span><span class="num">−3.930,00</span><span></span><span></span></div>
+            <div class="statement-card__row"><span>🏠 Moradia</span><span class="num">−2.400,00</span><span>Nós dois</span><span>Você</span></div>
+            <div class="statement-card__row"><span>🛒 Mercado</span><span class="num">−1.180,00</span><span>Nós dois</span><span>Par</span></div>
+            <div class="statement-card__row"><span>🎁 Presente</span><span class="num">−350,00</span><span>Só eu</span><span>Você</span></div>
+            <div class="statement-card__row statement-card__row--group"><span>(−) Investido</span><span class="num">−1.000,00</span><span>Caixinha</span><span></span></div>
+            <div class="statement-card__row statement-card__row--total"><span>(=) Sobrou</span><span class="num">3.270,00</span><span></span><span></span></div>
           </div>
         </div>
         <div class="split__copy" data-reveal>
           <p class="eyebrow">Recursos</p>
-          <h2 class="title" id="recursos-title">Do lançamento ao demonstrativo, sem fórmula quebrada</h2>
+          <h2 class="title" id="recursos-title">Simples de alimentar, fácil de entender</h2>
           <p class="lead">
-            Tudo o que a planilha do casal fazia — orçamento, realizado, desvios e acumulado — organizado em um
-            demonstrativo vivo, que se recalcula a cada lançamento e respeita quem pode ver o quê.
+            Vocês só precisam registrar o que entra, o que sai e o que guardam. O app soma tudo em centavos exatos,
+            mostra quanto sobrou no mês e para onde foi o dinheiro — respeitando quem pode ver o quê.
           </p>
           <ul class="checklist">
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Real vs. Meta por categoria, com desvio e acumulado do ano (YTD)</li>
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Análise horizontal e vertical prontas, mês a mês</li>
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Bridge em cascata mostrando para onde foi a renda</li>
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Comprovantes anexados sem pesar o painel</li>
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Contas e carteiras separadas: corrente, cartão, VR e reserva</li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Valor digitado como no app do banco, categoria com um toque, data em Hoje ou Ontem</li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Lista do mês agrupada por dia, com “Desfazer” se remover sem querer</li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Caixinhas de investimento com meta, aportes, resgates e rendimentos</li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Relatórios: gastos por categoria e a sobra dos últimos 12 meses</li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-check"></use></svg>Planilha CSV para o administrador, quando quiser</li>
           </ul>
-          <a class="btn btn--gold" href="/dashboard">
-            Explorar o painel
+          <a class="btn btn--gold" href="/entrar">
+            Entrar no app
             <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-send"></use></svg>
           </a>
         </div>
@@ -179,18 +182,18 @@
         <div class="pillars">
           <article class="pillar" data-reveal>
             <svg class="pillar__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-shield-check"></use></svg>
-            <h3 class="pillar__title">Segurança de nível bancário</h3>
-            <p>Sessão em cookie HttpOnly, política de segurança de conteúdo estrita e cabeçalhos de proteção aplicados na edge.</p>
+            <h3 class="pillar__title">Segurança em camadas</h3>
+            <p>Senha protegida no próprio aparelho, sessão em cookie HttpOnly, bloqueio contra tentativas e cabeçalhos de proteção na edge.</p>
           </article>
           <article class="pillar pillar--featured" data-reveal>
             <svg class="pillar__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-eye-off"></use></svg>
             <h3 class="pillar__title">Privacidade granular</h3>
-            <p>Cada lançamento nasce privado ou compartilhado. O modo casal nunca soma, lista ou desenha o que é só seu.</p>
+            <p>Cada pessoa tem um espaço só dela. A visão Nós dois mostra apenas o que foi marcado para o casal — nunca o resto.</p>
           </article>
           <article class="pillar" data-reveal>
             <svg class="pillar__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-scale"></use></svg>
             <h3 class="pillar__title">Precisão financeira</h3>
-            <p>Valores guardados em centavos inteiros e rateios pelo maior resto: a divisão fecha no último centavo.</p>
+            <p>Valores guardados em centavos inteiros no banco D1 da Cloudflare: a soma sempre fecha no último centavo.</p>
           </article>
         </div>
       </div>
@@ -200,39 +203,39 @@
     <section class="section section--mist section--triangles-light" aria-labelledby="analises-title">
       <div class="container">
         <header class="section__header section__header--center" data-reveal>
-          <p class="eyebrow">Tudo o que a planilha fazia — e mais</p>
-          <h2 class="title" id="analises-title">Análises que exigiam fórmulas, agora em um clique</h2>
+          <p class="eyebrow">Feito para o dia a dia, no celular</p>
+          <h2 class="title" id="analises-title">O essencial, sem complicação</h2>
         </header>
         <div class="feature-grid">
           <article class="feature" data-reveal>
-            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-target"></use></svg>
-            <h3 class="feature__title">Real vs. Meta</h3>
-            <p>Compare o realizado com o orçado por categoria, com status visual e desvio percentual no mês e no ano.</p>
+            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-circle-plus"></use></svg>
+            <h3 class="feature__title">Lançar em segundos</h3>
+            <p>Botões grandes de Entrada e Saída, categorias com emoji e valor digitado da direita para a esquerda, como no banco.</p>
           </article>
           <article class="feature" data-reveal>
-            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chart-line"></use></svg>
-            <h3 class="feature__title">Análise horizontal</h3>
-            <p>A evolução de receitas e despesas mês a mês, com a variação sobre o mês anterior destacada.</p>
+            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-piggy-bank"></use></svg>
+            <h3 class="feature__title">Caixinhas de investimento</h3>
+            <p>Reserva de emergência, viagem, Tesouro, ações… Com meta, barra de progresso e “Atualizar saldo” para registrar rendimentos.</p>
           </article>
           <article class="feature" data-reveal>
-            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-percent"></use></svg>
-            <h3 class="feature__title">Análise vertical</h3>
-            <p>Quanto cada categoria pesa na renda, com a referência 50/30/20 para necessidades, desejos e poupança.</p>
+            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chart-column"></use></svg>
+            <h3 class="feature__title">Relatórios sem planilha</h3>
+            <p>Para onde foi o dinheiro no mês e a evolução da sobra, das entradas e das saídas nos últimos 12 meses.</p>
           </article>
           <article class="feature" data-reveal>
-            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-receipt-text"></use></svg>
-            <h3 class="feature__title">Análise de despesas</h3>
-            <p>Extrato granular com autor, regra de divisão e comprovante de cada lançamento, filtrável por texto.</p>
+            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-heart-handshake"></use></svg>
+            <h3 class="feature__title">Visão Nós dois</h3>
+            <p>Ativada só depois que os dois aceitam. Qualquer um pode encerrar quando quiser — nada é apagado.</p>
           </article>
           <article class="feature" data-reveal>
-            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-split"></use></svg>
-            <h3 class="feature__title">Divisão justa</h3>
-            <p>50/50, proporcional à renda ou 100% de um — e o acerto de contas do mês calculado automaticamente.</p>
+            <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-undo-2"></use></svg>
+            <h3 class="feature__title">Errou? Desfaça</h3>
+            <p>Remover pede confirmação e ainda oferece “Desfazer”. Lançamentos repetidos por duplo toque não duplicam.</p>
           </article>
           <article class="feature" data-reveal>
             <svg class="feature__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-history"></use></svg>
-            <h3 class="feature__title">Trilha de auditoria</h3>
-            <p>Quem criou, quem alterou e quando. Histórico completo em cada lançamento compartilhado.</p>
+            <h3 class="feature__title">Atividade registrada</h3>
+            <p>Acessos, convites e ações nos itens do casal ficam registrados para o administrador — sem expor valores privados.</p>
           </article>
         </div>
       </div>
@@ -242,82 +245,38 @@
     <section class="section section--navy section--waves" id="modo-casal" aria-labelledby="casal-title">
       <div class="container split split--center">
         <div class="split__copy" data-reveal>
-          <p class="eyebrow eyebrow--gold">Modo Casal</p>
-          <h2 class="title title--light" id="casal-title">Um espaço compartilhado, duas vidas financeiras</h2>
+          <p class="eyebrow eyebrow--gold">Nós dois</p>
+          <h2 class="title title--light" id="casal-title">Dois espaços privados e uma visão a dois</h2>
           <p class="lead lead--light">
-            Alterne entre <strong>Meu Espaço Individual</strong> e o <strong>Espaço Compartilhado do Casal</strong>.
-            No individual entram os seus lançamentos privados e a sua parte do que é dividido; no do casal, apenas o que
-            foi marcado como compartilhado — com autor, regra de divisão e comprovante à vista dos dois.
+            Alterne entre <strong>Meu</strong> e <strong>Nós dois</strong> no topo do app. Em Meu ficam todos os seus
+            lançamentos; em Nós dois, apenas o que cada um marcou para o casal, com quem lançou à vista dos dois.
           </p>
           <dl class="roles">
             <div class="roles__item">
-              <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-key-round"></use></svg>Proprietário</dt>
-              <dd>Gerencia membros, convites, permissões e o encerramento do espaço.</dd>
+              <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-key-round"></use></svg>Administrador</dt>
+              <dd>Convida pessoas, gera códigos de acesso, cuida das categorias, corrige lançamentos e vê a atividade. Não vê o que é privado dos outros.</dd>
             </div>
             <div class="roles__item">
               <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-users"></use></svg>Membro</dt>
-              <dd>Cria, edita e categoriza lançamentos dentro do escopo compartilhado.</dd>
+              <dd>Adiciona e remove os próprios lançamentos e caixinhas, no espaço dele e no do casal.</dd>
             </div>
             <div class="roles__item">
-              <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-eye"></use></svg>Leitor</dt>
-              <dd>Consulta painéis e relatórios, sem risco de alteração acidental.</dd>
+              <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-lock"></use></svg>Privado por padrão</dt>
+              <dd>Tudo nasce em “Só eu”. Compartilhar é uma escolha a cada lançamento.</dd>
             </div>
           </dl>
         </div>
 
-        <form class="simulator" data-simulator aria-labelledby="sim-title" novalidate data-reveal>
-          <h3 class="simulator__title" id="sim-title">Simule a divisão de uma despesa</h3>
-          <p class="simulator__hint">Mesmo motor de cálculo do painel: centavos inteiros e rateio pelo maior resto.</p>
-
-          <div class="field">
-            <label class="field__label" for="sim-amount">Valor da despesa</label>
-            <div class="money-input">
-              <span class="money-input__prefix" aria-hidden="true">R$</span>
-              <input class="money-input__control num" id="sim-amount" name="amount" inputmode="decimal" autocomplete="off" value="2.840,00" aria-describedby="sim-error">
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field">
-              <label class="field__label" for="sim-income-a">Renda — pessoa A</label>
-              <div class="money-input">
-                <span class="money-input__prefix" aria-hidden="true">R$</span>
-                <input class="money-input__control num" id="sim-income-a" name="incomeA" inputmode="decimal" autocomplete="off" value="7.208,00" aria-describedby="sim-error">
-              </div>
-            </div>
-            <div class="field">
-              <label class="field__label" for="sim-income-b">Renda — pessoa B</label>
-              <div class="money-input">
-                <span class="money-input__prefix" aria-hidden="true">R$</span>
-                <input class="money-input__control num" id="sim-income-b" name="incomeB" inputmode="decimal" autocomplete="off" value="5.250,00" aria-describedby="sim-error">
-              </div>
-            </div>
-          </div>
-
-          <fieldset class="choice">
-            <legend class="field__label">Regra de divisão</legend>
-            <label class="choice__option"><input type="radio" name="rule" value="equal"> <span>Meio a meio (50/50)</span></label>
-            <label class="choice__option"><input type="radio" name="rule" value="income_ratio" checked> <span>Proporcional à renda</span></label>
-          </fieldset>
-
-          <output class="simulator__result" name="result" for="sim-amount sim-income-a sim-income-b" aria-live="polite" data-sim-result>
-            <span class="share">
-              <span class="share__who">Pessoa A paga</span>
-              <strong class="share__value num" data-sim-a>—</strong>
-              <span class="share__pct num" data-sim-a-pct>—</span>
-            </span>
-            <span class="share">
-              <span class="share__who">Pessoa B paga</span>
-              <strong class="share__value num" data-sim-b>—</strong>
-              <span class="share__pct num" data-sim-b-pct>—</span>
-            </span>
-          </output>
-          <p class="simulator__check" data-sim-check>
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-badge-check"></use></svg>
-            <span data-sim-check-text>Soma conferida.</span>
-          </p>
-          <p class="simulator__error" id="sim-error" role="alert" data-sim-error hidden></p>
-        </form>
+        <div class="simulator" data-reveal>
+          <h3 class="simulator__title">Como começar a compartilhar</h3>
+          <ol class="steps">
+            <li><strong>O administrador convida</strong> pelo e-mail e envia o código de acesso (vale 7 dias e funciona uma vez).</li>
+            <li><strong>A pessoa entra com o código</strong> e cria a própria senha. O espaço dela começa vazio.</li>
+            <li><strong>Um pede para compartilhar</strong> em Ajustes e <strong>o outro aceita</strong>. Sem o aceite, nada muda.</li>
+            <li><strong>Ao lançar, escolham</strong> “Só eu” ou “Nós dois”. O que é “Só eu” continua invisível para o par.</li>
+          </ol>
+          <p class="simulator__hint">Parou de compartilhar? Os itens do casal saem da tela do par, mas nada é apagado.</p>
+        </div>
       </div>
     </section>
 
@@ -338,14 +297,14 @@
             <span class="trust-item__text">Nenhum valor em ponto flutuante</span>
           </li>
           <li class="trust-item" data-reveal>
-            <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-image"></use></svg>
-            <span class="trust-item__title">Zero Base64</span>
-            <span class="trust-item__text">Arquivos no object storage, metadados no banco</span>
+            <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-fingerprint"></use></svg>
+            <span class="trust-item__title">Senha que não viaja</span>
+            <span class="trust-item__text">Derivada no aparelho (PBKDF2, 600 mil iterações)</span>
           </li>
           <li class="trust-item" data-reveal>
             <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-clock"></use></svg>
-            <span class="trust-item__title">Links temporários</span>
-            <span class="trust-item__text">Comprovantes por URL que expira em minutos</span>
+            <span class="trust-item__title">Bloqueio automático</span>
+            <span class="trust-item__text">5 senhas erradas travam a conta por 15 minutos</span>
           </li>
           <li class="trust-item" data-reveal>
             <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-shield-check"></use></svg>
@@ -359,18 +318,18 @@
           </li>
           <li class="trust-item" data-reveal>
             <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-layers"></use></svg>
-            <span class="trust-item__title">Isolamento por espaço</span>
-            <span class="trust-item__text">Autorização checada em toda rota</span>
+            <span class="trust-item__title">Isolamento por pessoa</span>
+            <span class="trust-item__text">Permissão checada no servidor em toda rota</span>
           </li>
           <li class="trust-item" data-reveal>
-            <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-fingerprint"></use></svg>
+            <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-badge-check"></use></svg>
             <span class="trust-item__title">Idempotência</span>
             <span class="trust-item__text">Duplo clique não duplica lançamento</span>
           </li>
           <li class="trust-item" data-reveal>
             <svg class="trust-item__icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-history"></use></svg>
             <span class="trust-item__title">Trilha de auditoria</span>
-            <span class="trust-item__text">Quem criou, quem alterou e quando</span>
+            <span class="trust-item__text">Acessos e ações do casal registrados</span>
           </li>
         </ul>
       </div>
@@ -379,10 +338,10 @@
     <!-- =========================== CTA FINAL =========================== -->
     <section class="cta-band" aria-labelledby="cta-title">
       <div class="container cta-band__inner" data-reveal>
-        <h2 class="title title--light" id="cta-title">Pronto para trocar a planilha por um painel?</h2>
-        <p class="lead lead--light lead--center">Explore a demonstração com dados fictícios de um casal — sem cadastro.</p>
-        <a class="btn btn--gold" href="/dashboard">
-          Abrir a demonstração
+        <h2 class="title title--light" id="cta-title">Pronto para organizar as finanças de vocês?</h2>
+        <p class="lead lead--light lead--center">Entre com seu e-mail e senha — ou use o código de convite que você recebeu.</p>
+        <a class="btn btn--gold" href="/entrar">
+          Entrar
           <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-send"></use></svg>
         </a>
       </div>
@@ -396,15 +355,15 @@
           <img class="brand__mark" src="/assets/img/logo-mark.svg" width="32" height="32" alt="">
           <span class="brand__name">Financinhas</span>
         </a>
-        <p>Controle financeiro individual e do casal, com privacidade granular e precisão de centavo.</p>
+        <p>Controle financeiro individual e do casal, com privacidade de verdade e precisão de centavo.</p>
       </div>
       <nav class="site-footer__nav" aria-label="Rodapé">
         <a href="#recursos">Recursos</a>
-        <a href="#modo-casal">Modo Casal</a>
+        <a href="#modo-casal">Nós dois</a>
         <a href="#seguranca">Segurança</a>
-        <a href="/dashboard">Painel</a>
+        <a href="/entrar">Entrar</a>
       </nav>
-      <p class="site-footer__legal">© <span data-year>2026</span> Financinhas · Código sob licença MIT · Dados da demonstração são fictícios.</p>
+      <p class="site-footer__legal">© <span data-year>2026</span> Financinhas · Código sob licença MIT.</p>
     </div>
   </footer>
 </body>

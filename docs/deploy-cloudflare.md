@@ -1,310 +1,121 @@
-# Deploy na Cloudflare (GitHub → Workers & Pages) e integração com Workers + D1 + R2
+# Publicar na Cloudflare (Windows) — passo a passo
 
-Este guia tem duas partes:
+O Financinhas roda em um único **Worker** chamado `financinhas` (páginas + API) com o banco **D1**
+`financinhas-db`. Tudo é feito pelo seu computador, sem depender do GitHub.
 
-1. **Agora:** publicar o frontend (landing + painel com dados simulados) como **Worker com Static Assets**,
-   conectado diretamente ao GitHub — cada `push` na `main` vira um deploy. É o tipo de projeto que o painel
-   **Workers & Pages → Create → Import a repository** cria hoje.
-2. **Depois:** ligar a API real (**Worker + D1 + R2**) sem reescrever nenhuma tela.
+> Os comandos abaixo são para o **Prompt de Comando (CMD)**. Funcionam igual no PowerShell, no macOS e no Linux.
 
-> **Erro "Could not detect a directory containing static files"?** O build rodou `npx wrangler deploy` sem
-> encontrar o `wrangler.jsonc` (ou sem o código no branch de produção). Garanta que a `main` contém este
-> projeto: `wrangler.jsonc` aponta `assets.directory` para `./public`.
+## 1. Pré-requisitos (uma vez)
 
----
+1. **Node.js 22 LTS** ou mais novo: <https://nodejs.org>. Confira:
 
-## Parte 1 — Publicar o frontend
+   ```bash
+   node -v
+   ```
 
-O projeto não tem etapa de build: o que está em `public/` é exatamente o que vai para a edge.
-O `wrangler.jsonc` da raiz diz ao Wrangler o que publicar:
+   Precisa mostrar `v22.12` ou maior.
+2. A sua conta da Cloudflare (a mesma em que o site já está publicado).
+3. Recomendado: ative a **verificação em duas etapas** na Cloudflare (My Profile → Authentication).
 
-```jsonc
-{
-  "name": "financinhas",                 // igual ao nome do Worker no painel
-  "compatibility_date": "2026-09-01",
-  "assets": {
-    "directory": "./public",
-    "html_handling": "auto-trailing-slash",  // /dashboard serve dashboard.html
-    "not_found_handling": "404-page"         // rota inexistente → 404.html com status 404
-  },
-  "observability": { "enabled": true }
-}
-```
+## 2. Colocar o projeto na pasta
 
-O Wrangler está fixado em `devDependencies` (versão exata + `package-lock.json`): o build da Cloudflare
-instala sempre a mesma versão validada no CI, em vez de baixar "a mais recente" com `npx`.
+1. Renomeie a pasta antiga `C:\Projetos\Financinhas` para `C:\Projetos\Financinhas-antigo`.
+2. Extraia o arquivo `.zip` dentro de `C:\Projetos` (ele já traz a pasta `Financinhas`). Confira que
+   existe o arquivo `C:\Projetos\Financinhas\package.json`.
+3. Abra o CMD nessa pasta:
 
-### 1. Conectar o repositório (Worker)
+   ```bash
+   cd /d C:\Projetos\Financinhas
+   ```
 
-1. Painel da Cloudflare → **Workers & Pages → Create → Import a repository** → escolha `Financinhas`
-   (autorize o app da Cloudflare no GitHub se pedido).
-2. Configuração (no projeto existente: **Settings → Build**):
-
-   | Campo | Valor |
-   | --- | --- |
-   | Project / Worker name | `financinhas` (precisa bater com `name` no `wrangler.jsonc`) |
-   | Production branch | `main` |
-   | Build command | *(vazio)* |
-   | Deploy command | `npx wrangler deploy` |
-   | Non-production branch deploy command | `npx wrangler versions upload` (padrão) |
-   | Root directory | `/` |
-   | Build variables | nenhuma nesta fase |
-
-3. Faça push/merge na `main`. O log do build deve mostrar
-   `Read N files from the assets directory .../public` seguido do upload e da URL
-   `https://financinhas.<seu-subdominio>.workers.dev`.
-
-### 2. Como os deploys funcionam a partir daí
-
-- Push/merge na `main` → **produção**.
-- Push em outras branches → **versão de preview** (com *Preview URLs* habilitadas em **Settings → Domains &
-  Routes**), no formato `<prefixo>-financinhas.<subdominio>.workers.dev`. O `config.js` reconhece esse formato
-  como ambiente `preview`.
-- O workflow `.github/workflows/ci.yml` roda em todo push/PR: `npm test` (centavos, privacidade, contrato da
-  API, guardas de CSP/Base64, configuração de deploy), `wrangler deploy --dry-run` e a migração SQL.
-  Proteja a `main` exigindo esse check em **GitHub → Settings → Branches**.
-
-### 3. Domínio próprio (opcional)
-
-No Worker: **Settings → Domains & Routes → Add → Custom domain**. Com o domínio na Cloudflare, DNS e
-certificado TLS são configurados automaticamente.
-
-### 4. O que o servidor de assets lê de `public/`
-
-| Arquivo | Função |
-| --- | --- |
-| `_headers` | Cabeçalhos de segurança (CSP com Trusted Types, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, HSTS, `Permissions-Policy`) e cache por pasta. |
-| `_redirects` | Atalhos amigáveis (`/painel`, `/app`, `/login` → `/dashboard`). |
-| `404.html` | Página de erro com status 404 (`not_found_handling: "404-page"`). |
-
-Esses arquivos de configuração não são servidos publicamente. Para conferir depois do deploy:
-
-```bash
-curl -sI https://financinhas.SEU-SUBDOMINIO.workers.dev/dashboard | grep -iE "content-security|x-frame|referrer|x-robots"
-```
-
-### 5. Testar localmente
-
-Sem instalar nada (servidor Node que imita o comportamento da edge):
-
-```bash
-npm run dev
-```
-
-Com o runtime oficial da Cloudflare (mesmo servidor de assets da produção):
+## 3. Instalar e conectar à Cloudflare
 
 ```bash
 npm ci
 ```
 
 ```bash
-npm run dev:cf
+npx wrangler login
 ```
 
-Validar o deploy sem publicar (o mesmo passo do CI):
+O navegador abre: clique em **Allow**. Volte ao CMD.
+
+## 4. Configurar e publicar (um comando)
 
 ```bash
-npm run check:deploy
+npm run setup
 ```
 
-### 6. Ajustes recomendados na zona (domínio próprio)
+O script faz, em ordem:
 
-- Desative **Rocket Loader** e **Email Address Obfuscation**: eles reescrevem o HTML/inserem scripts e
-  quebram a CSP estrita (`script-src 'self'` + Trusted Types).
-- Se ativar o **Web Analytics** com injeção automática, acrescente na CSP do `_headers`:
-  `script-src 'self' https://static.cloudflareinsights.com` e `connect-src 'self' https://cloudflareinsights.com`.
-- Configure regras de **Rate Limiting** (WAF) para `/api/v1/session*` quando a API existir.
+1. encontra ou **cria o banco D1** `financinhas-db` e grava o id dele no `wrangler.jsonc`;
+2. **cria as tabelas** (migrações);
+3. pergunta o **seu e-mail**, o **seu nome** e uma **senha** (a senha não aparece enquanto você digita e
+   precisa ser repetida). Ela não é gravada em lugar nenhum: o banco guarda só um hash;
+4. **publica** o app e mostra o endereço, por exemplo `https://financinhas.SEU-SUBDOMINIO.workers.dev`.
 
-### Alternativa: Cloudflare Pages
+Abra o endereço com `/entrar` no final e entre com o e-mail e a senha que você acabou de criar.
 
-Se preferir um projeto **Pages** (**Workers & Pages → Create → Pages → Connect to Git**): build command
-vazio (ou `exit 0`), **build output directory** `public`. O Pages lê os mesmos `_headers`, `_redirects` e
-`404.html`; ele só usa um arquivo Wrangler que tenha `pages_build_output_dir`, então o `wrangler.jsonc` do
-Worker não interfere.
+## 5. Convidar a sua esposa
 
----
+1. No app: **Ajustes → Pessoas → Convidar pessoa** → nome e e-mail dela → **Gerar convite**.
+2. Toque em **Copiar mensagem** e envie pelo WhatsApp. O código vale 7 dias e funciona uma vez.
+3. Ela abre o link, toca em **Tenho um código**, informa o e-mail, o código e cria a própria senha.
+   O espaço dela começa vazio e é só dela.
 
-## Parte 2 — Onde plugar Workers + D1 + R2
+## 6. Ligar a visão "Nós dois"
 
-O frontend já fala com a API pelo contrato de [`docs/api-contract.md`](./api-contract.md). Hoje
-`config.API.USE_MOCK = true` faz o `api.js` atender esse contrato em memória
-(`public/assets/js/mock/mock-server.js`). A API real substitui o mock sem mudar telas.
+1. Você: **Ajustes → Compartilhar com meu par** → escolha a pessoa → **Pedir para compartilhar**.
+2. Ela: abre o app; o convite aparece no **Início** → **Ver convite** → **Aceitar**.
+3. Pronto: aparecem as abas **Meu** e **Nós dois** no topo. Ao lançar, cada um escolhe **Só eu** ou
+   **Nós dois**. O que é "Só eu" nunca aparece para o outro.
 
+## 7. Dia a dia
+
+| Situação | Comando |
+| --- | --- |
+| Publicar uma nova versão do projeto | `npm run deploy` |
+| Esqueci a senha do administrador | `npm run admin` (redefine e derruba as sessões antigas) |
+| Sua esposa esqueceu a senha | No app: **Ajustes → Pessoas → Código de senha** e envie o código para ela |
+| Backup (o arquivo contém **todos** os dados — guarde com cuidado) | `npx wrangler d1 export financinhas-db --remote --output backup.sql` |
+| Ver pontos de restauração do banco | `npx wrangler d1 time-travel info financinhas-db` |
+
+`npm run deploy` também confere o banco e aplica migrações novas antes de publicar.
+
+## 8. Testar no computador (opcional)
+
+Usa um banco local na pasta `.wrangler/`, separado do banco real:
+
+```bash
+npm run setup:local
 ```
-Navegador ──HTTPS──▶ Worker "financinhas"
-                       ├── arquivos estáticos (public/: HTML, CSS, JS, _headers, _redirects)
-                       └── /api/v1/* ──▶ código do Worker (src/worker.js), MESMA origem
-                                           ├── D1  (binding DB)        → dados em centavos INTEGER
-                                           ├── R2  (binding RECEIPTS)  → comprovantes (privados) e avatares
-                                           └── Secrets                 → pepper de sessão, chaves S3 do R2
+
+```bash
+npm run dev
 ```
 
-Mesma origem significa: sem CORS, cookie de sessão `HttpOnly; Secure; SameSite=Strict` e a CSP
-`connect-src 'self'` continua valendo.
+Abra <http://localhost:8787/entrar>.
 
-### Passo a passo
+## 9. Problemas comuns
 
-1. **Login no Wrangler** (já instalado em `devDependencies`):
+| Mensagem | O que fazer |
+| --- | --- |
+| `Você não está conectado à Cloudflare` | Rode `npx wrangler login` e depois o comando de novo. |
+| `Authentication error [code: 10000]` | `npx wrangler logout`, depois `npx wrangler login`. |
+| `More than one account available` | Pegue o Account ID no painel (Workers & Pages, coluna da direita) e rode `set CLOUDFLARE_ACCOUNT_ID=SEU_ID` antes do comando. |
+| `Node.js ... é antigo` | Instale o Node.js 22 LTS e abra um novo CMD. |
+| `Dependências não instaladas` | Rode `npm ci` dentro da pasta do projeto. |
+| Página abre, mas o login responde "Banco de dados não configurado" | Rode `npm run deploy` (o banco não estava ligado ao Worker). |
 
-   ```bash
-   npx wrangler login
-   ```
+## 10. Domínio próprio (opcional)
 
-2. **Banco D1** — copie o `database_id` exibido:
+Painel da Cloudflare → **Workers & Pages → financinhas → Settings → Domains & Routes → Add → Custom
+domain**. O cookie de sessão e a CSP já funcionam em qualquer domínio HTTPS.
 
-   ```bash
-   npx wrangler d1 create financinhas-db
-   ```
+## Como o projeto é publicado (referência)
 
-3. **Bucket R2 privado para comprovantes** (avatares podem ir para um segundo bucket com domínio próprio, que
-   vira o `STORAGE_BASE_URL` no `config.js`):
-
-   ```bash
-   npx wrangler r2 bucket create financinhas-receipts
-   ```
-
-4. **Atualize o `wrangler.jsonc`** para ter código + bindings:
-
-   ```jsonc
-   {
-     "name": "financinhas",
-     "main": "src/worker.js",
-     "compatibility_date": "2026-09-01",
-     "assets": {
-       "directory": "./public",
-       "binding": "ASSETS",
-       "html_handling": "auto-trailing-slash",
-       "not_found_handling": "404-page",
-       "run_worker_first": ["/api/*"]
-     },
-     "d1_databases": [
-       { "binding": "DB", "database_name": "financinhas-db", "database_id": "COLE-AQUI-O-ID-DO-D1", "migrations_dir": "migrations" }
-     ],
-     "r2_buckets": [
-       { "binding": "RECEIPTS", "bucket_name": "financinhas-receipts" }
-     ],
-     "observability": { "enabled": true }
-   }
-   ```
-
-   Nenhum arquivo de `public/` fica sob `/api/`, então essas requisições sempre chegam ao código;
-   `run_worker_first` só deixa isso explícito.
-
-5. **Aplique o esquema** (`migrations/0001_initial_schema.sql` já está pronto):
-
-   ```bash
-   npx wrangler d1 migrations apply financinhas-db --local
-   ```
-
-   ```bash
-   npx wrangler d1 migrations apply financinhas-db --remote
-   ```
-
-6. **Crie `src/worker.js`.** O ponto de entrada delega o que não é API para os arquivos estáticos:
-
-   ```js
-   import { handleApi } from './api/router.js';
-
-   export default {
-     async fetch(request, env, ctx) {
-       const url = new URL(request.url);
-       if (url.pathname.startsWith('/api/v1/')) return handleApi(request, env, ctx);
-       return env.ASSETS.fetch(request);
-     },
-   };
-   ```
-
-   Responsabilidades do `handleApi`, em ordem, para toda requisição:
-   1. ler o cookie `__Host-fx_session`, buscar `sessions` pelo SHA-256 do token e carregar o usuário (senão `401`);
-   2. em métodos que alteram estado, validar `X-CSRF-Token` (hash salvo na sessão) e exigir `Idempotency-Key`;
-   3. confirmar associação **e papel** em `workspace_members` (sem `revoked_at`) — recurso alheio responde `404`;
-   4. executar a consulta já filtrada por privacidade (abaixo) e responder JSON com cabeçalhos próprios —
-      o `_headers` **não** se aplica a respostas geradas por código: `Cache-Control: no-store`,
-      `X-Content-Type-Options: nosniff`, `Content-Type: application/json; charset=utf-8`.
-
-   A regra de privacidade **na consulta SQL** (a interface repete a checagem, mas a fonte da verdade é o servidor):
-
-   ```sql
-   -- Escopo casal: apenas compartilhados
-   SELECT t.*
-   FROM transactions t
-   JOIN workspace_members m
-     ON m.workspace_id = t.workspace_id AND m.user_id = ?1 AND m.revoked_at IS NULL
-   WHERE t.workspace_id = ?2
-     AND t.visibility = 'shared'
-     AND t.deleted_at IS NULL
-     AND t.occurred_on BETWEEN ?3 AND ?4;
-
-   -- Escopo individual: meus privados + a minha parte dos compartilhados
-   SELECT t.*, s.share_cents AS viewer_share_cents
-   FROM transactions t
-   JOIN workspace_members m
-     ON m.workspace_id = t.workspace_id AND m.user_id = ?1 AND m.revoked_at IS NULL AND m.role IN ('owner', 'editor')
-   LEFT JOIN transaction_splits s
-     ON s.transaction_id = t.id AND s.user_id = ?1
-   WHERE t.workspace_id = ?2
-     AND t.deleted_at IS NULL
-     AND t.occurred_on BETWEEN ?3 AND ?4
-     AND ((t.visibility = 'private' AND t.owner_user_id = ?1)
-       OR (t.visibility = 'shared' AND s.share_cents > 0));
-   ```
-
-   O cálculo das partes usa o mesmo `public/assets/js/finance-math.js` (é isomórfico): importe `splitByRule`
-   no Worker e grave o resultado em `transaction_splits` na mesma operação (`env.DB.batch`).
-
-7. **Comprovantes com URL pré-assinada.** Crie um token em **R2 → Manage R2 API Tokens** (leitura/escrita só
-   no bucket `financinhas-receipts`) e guarde como secrets do Worker:
-
-   ```bash
-   npx wrangler secret put R2_ACCESS_KEY_ID
-   ```
-
-   ```bash
-   npx wrangler secret put R2_SECRET_ACCESS_KEY
-   ```
-
-   ```bash
-   npx wrangler secret put R2_ACCOUNT_ID
-   ```
-
-   A rota `GET /api/v1/attachments/:id/url` valida a permissão sobre o lançamento e assina uma URL de 300 s
-   (ex.: com a biblioteca `aws4fetch`, que roda no Workers):
-
-   ```js
-   import { AwsClient } from 'aws4fetch';
-
-   const r2 = new AwsClient({ accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, service: 's3', region: 'auto' });
-   const url = new URL(`https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/financinhas-receipts/${attachment.storage_key}`);
-   url.searchParams.set('X-Amz-Expires', '300');
-   const signed = await r2.sign(new Request(url, { method: 'GET' }), { aws: { signQuery: true } });
-   // responde { url: signed.url, expires_in: 300, expires_at, mime_type, size_bytes, storage_key }
-   ```
-
-   O upload segue o mesmo padrão (`POST /workspaces/:id/attachments` devolve uma URL de `PUT` assinada) e exige
-   uma política de **CORS no bucket** liberando `PUT`/`GET` apenas para o seu domínio. Com URLs diretas do R2,
-   acrescente o host na CSP do `_headers`: `img-src 'self' blob: https://<ACCOUNT_ID>.r2.cloudflarestorage.com`
-   e o mesmo em `connect-src`.
-   *Alternativa sem mexer na CSP:* servir o arquivo pelo próprio Worker (`env.RECEIPTS.get(key)` →
-   `new Response(object.body)`) protegido por um token de curta duração.
-
-8. **Sessão.** No login, gere um token aleatório (32 bytes), salve apenas o hash em `sessions` e responda com
-   `Set-Cookie: __Host-fx_session=<token>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=900`.
-   Guarde o pepper do hash como secret (`npx wrangler secret put SESSION_PEPPER`). O frontend nunca vê o token.
-
-9. **Desligue o mock.** Em `public/assets/js/config.js`, mude `USE_MOCK` para `false` no ambiente desejado
-   (comece pelo `preview`). Nenhum outro arquivo do frontend precisa mudar.
-
-10. **Teste local com D1 e R2 simulados:**
-
-    ```bash
-    npm run dev:cf
-    ```
-
-### Checklist de segurança antes de abrir para usuários reais
-
-- [ ] Toda rota checa associação + papel no workspace e responde `404` para recursos alheios (anti-IDOR).
-- [ ] Revogar um membro (`revoked_at`) bloqueia as próximas requisições imediatamente.
-- [ ] Nenhum log contém tokens, senhas, valores ou descrições de lançamentos.
-- [ ] Rate limiting em login, convites e uploads.
-- [ ] `Idempotency-Key` persistida em `idempotency_keys` com expiração (ex.: 24 h).
-- [ ] Os cenários de `tests/mock-api.test.mjs` reescritos contra a API real.
+- `wrangler.jsonc`: `main` = `src/worker.js`; `assets.directory` = `./public`;
+  `assets.run_worker_first` = `["/api/*"]`; banco no binding `DB`; URLs de preview desligadas.
+- `public/_headers`: CSP, HSTS e demais cabeçalhos das páginas. A API define os próprios em `src/lib/http.js`.
+- `public/_redirects`: `/dashboard`, `/painel` e `/demo` → `/app`; `/login` → `/entrar`.
+- Nenhum segredo fica no repositório: o único dado da sua conta no projeto é o id do banco, gravado pelo setup.

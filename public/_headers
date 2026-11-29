@@ -5,14 +5,12 @@
 # recuados. Regras que casam com o mesmo caminho são combinadas — por isso
 # Cache-Control só aparece em padrões que não se sobrepõem.
 #
-# Importante: este arquivo vale para os ARQUIVOS ESTÁTICOS. Respostas geradas
-# por código (Worker ou Pages Functions, ex.: /api/v1/*) precisam definir os
-# próprios cabeçalhos de segurança.
+# Importante: este arquivo vale para os ARQUIVOS ESTÁTICOS. As respostas da
+# API (/api/v1/*, geradas por src/worker.js) definem os próprios cabeçalhos
+# de segurança em src/lib/http.js (no-store, CSP default-src 'none' etc.).
 #
 # CSP: tudo servido da própria origem; nenhum script ou estilo inline;
 # Trusted Types bloqueia qualquer escrita de HTML a partir de strings.
-# Ao ligar o R2 com URLs pré-assinadas, acrescente o host do bucket em
-# img-src e connect-src (ver docs/deploy-cloudflare.md).
 
 /*
   X-Frame-Options: DENY
@@ -24,7 +22,10 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
 
-/dashboard
+/app
+  X-Robots-Tag: noindex, nofollow
+
+/entrar
   X-Robots-Tag: noindex, nofollow
 
 /assets/fonts/*

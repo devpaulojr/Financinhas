@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Entrar — Financinhas</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#131b2e">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <script type="module" src="/assets/js/login.js"></script>
+</head>
+<body class="auth-body">
+  <main class="auth" id="conteudo">
+    <a class="auth__brand" href="/" aria-label="Financinhas — página inicial">
+      <img src="/assets/img/logo-mark.svg" width="44" height="44" alt="">
+      <span>Financinhas</span>
+    </a>
+
+    <section class="auth-card" aria-labelledby="auth-title">
+      <h1 class="auth-card__title" id="auth-title">Bem-vindo(a) de volta</h1>
+      <p class="auth-card__subtitle">Suas finanças, só para quem você escolher.</p>
+
+      <div class="segmented segmented--full" role="tablist" aria-label="Forma de acesso">
+        <button class="segmented__item" type="button" role="tab" id="tab-login" aria-controls="form-login" aria-selected="true" data-auth-tab="login">Entrar</button>
+        <button class="segmented__item" type="button" role="tab" id="tab-code" aria-controls="form-code" aria-selected="false" tabindex="-1" data-auth-tab="code">Tenho um código</button>
+      </div>
+
+      <p class="notice" role="status" data-notice hidden></p>
+
+      <form class="form" id="form-login" role="tabpanel" aria-labelledby="tab-login" data-form="login" novalidate>
+        <label class="field">
+          <span class="field__label">E-mail</span>
+          <input class="input" type="email" name="email" autocomplete="username" inputmode="email" required>
+        </label>
+        <label class="field">
+          <span class="field__label">Senha</span>
+          <span class="password">
+            <input class="input" type="password" name="password" autocomplete="current-password" required>
+            <button class="password__toggle" type="button" aria-label="Mostrar senha" data-toggle-password>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-eye"></use></svg>
+            </button>
+          </span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="remember">
+          <span>Manter conectado neste aparelho (30 dias)</span>
+        </label>
+        <p class="form-error" role="alert" data-error hidden></p>
+        <button class="btn btn--primary btn--block" type="submit">Entrar</button>
+      </form>
+
+      <form class="form" id="form-code" role="tabpanel" aria-labelledby="tab-code" data-form="code" novalidate hidden>
+        <p class="form-hint">Use o código que o administrador enviou para você (convite ou nova senha). Ele vale por 7 dias e só funciona uma vez.</p>
+        <label class="field">
+          <span class="field__label">E-mail</span>
+          <input class="input" type="email" name="email" autocomplete="username" inputmode="email" required>
+        </label>
+        <label class="field">
+          <span class="field__label">Código</span>
+          <input class="input input--code" type="text" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JK" required>
+        </label>
+        <label class="field">
+          <span class="field__label">Crie sua senha</span>
+          <input class="input" type="password" name="password" autocomplete="new-password" required>
+          <span class="field__hint">Pelo menos 10 caracteres. Dica: uma frase curta é forte e fácil de lembrar.</span>
+        </label>
+        <label class="field">
+          <span class="field__label">Repita a senha</span>
+          <input class="input" type="password" name="confirm" autocomplete="new-password" required>
+        </label>
+        <p class="form-error" role="alert" data-error hidden></p>
+        <button class="btn btn--primary btn--block" type="submit">Criar senha e entrar</button>
+      </form>
+
+      <p class="auth-card__foot">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-lock"></use></svg>
+        Sua senha é protegida no próprio aparelho antes de ser enviada. Nem o administrador tem acesso a ela.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

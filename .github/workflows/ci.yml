@@ -34,4 +34,4 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
 
       - name: Valida a migração do D1 em SQLite
-        run: python3 -c "import sqlite3; c = sqlite3.connect(':memory:'); c.execute('PRAGMA foreign_keys = ON'); c.executescript(open('migrations/0001_initial_schema.sql', encoding='utf-8').read()); print('migração OK')"
+        run: python3 -c "import sqlite3; c = sqlite3.connect(':memory:'); c.execute('PRAGMA foreign_keys = ON'); c.executescript(open('migrations/0001_initial.sql', encoding='utf-8').read()); print('migração OK')"
