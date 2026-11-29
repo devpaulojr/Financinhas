@@ -9,6 +9,7 @@
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/app.css">
   <script type="module" src="/assets/js/app/main.js"></script>
@@ -22,6 +23,7 @@
         <img src="/assets/img/logo-mark.svg" width="30" height="30" alt="">
         <span>Financinhas</span>
       </a>
+      <div class="topbar__end">
       <div class="month" role="group" aria-label="Mês">
         <button class="month__btn" type="button" aria-label="Mês anterior" data-month="-1">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chevron-left"></use></svg>
@@ -30,6 +32,10 @@
         <button class="month__btn" type="button" aria-label="Próximo mês" data-month="1">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-chevron-right"></use></svg>
         </button>
+      </div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Mudar o tema" data-theme-toggle>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#i-moon"></use></svg>
+      </button>
       </div>
     </div>
     <div class="scope" role="tablist" aria-label="De quem são os números" data-scope-tabs hidden>
