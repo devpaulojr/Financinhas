@@ -72,7 +72,7 @@ hexadecimal — calculada no aparelho (`public/assets/js/password-key.js`). A se
 Cada lançamento: `{ id, kind, amount_cents, occurred_on, description, category: { id, name, icon },
 author: { id, name }, created_at, updated_at, mine, shared, can_edit, can_delete }`.
 
-`invested_cents` = aportes − resgates do mês. `leftover_cents` = entradas − saídas − investido.
+`invested_cents` = aportes e saldos iniciais − resgates do mês, nas caixinhas da mesma aba. `leftover_cents` = entradas − saídas − investido.
 
 ## Parcelamentos
 

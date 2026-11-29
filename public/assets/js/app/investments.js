@@ -205,7 +205,8 @@ function howItWorks() {
   return el('details', { class: 'card tips' },
     el('summary', { class: 'card__title', text: 'Como funcionam as caixinhas?' }),
     el('ul', { class: 'share-steps' },
-      el('li', { text: 'Aportar: você guardou dinheiro (sai da sobra do mês).' }),
+      el('li', { text: 'Aportar: você guardou dinheiro. Sai da sobra do mês da mesma aba (caixinha do "Meu" desconta do "Meu"; do "Nós dois", do "Nós dois").' }),
+      el('li', { text: 'O valor que já tinha guardado ao criar a caixinha também sai da sobra do mês.' }),
       el('li', { text: 'Resgatar: você tirou dinheiro da caixinha.' }),
       el('li', { text: 'Atualizar: digite o saldo que o banco mostra hoje; a diferença entra como rendimento (ou perda).' }),
       el('li', { text: `Tipos disponíveis: ${INVESTMENT_KINDS.map((k) => k.label.replace(/ \(.+\)$/, '')).join(', ')}.` })));

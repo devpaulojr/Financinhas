@@ -335,19 +335,21 @@ describe('dados: centavos, idempotência e investimentos', () => {
     assert.equal(summary.data.invested_cents, 100000); // aportes − resgates
   });
 
-  test('saldo inicial entra no saldo, mas não conta como investido no mês', async () => {
+  test('todo dinheiro colocado em caixinha (inclusive o saldo inicial) sai da sobra do mês', async () => {
+    await addEntry(adminCookie, { kind: 'income', category_id: 'cat_salario', amount_cents: 2000000 });
     const created = await api(env, 'POST', '/investments', { cookie: adminCookie, body: { id: uuid(), name: 'Tesouro', kind: 'tesouro' } });
     const id = created.data.investment.id;
     const move = (type, amount) => api(env, 'POST', `/investments/${id}/moves`, { cookie: adminCookie, body: { id: uuid(), type, amount_cents: amount, occurred_on: today() } });
     const initial = await move('inicial', 1000000);
     assert.equal(initial.status, 201);
     assert.equal(initial.data.investment.balance_cents, 1000000);
-    assert.equal(initial.data.investment.contributed_cents, 1000000);
-    assert.equal(initial.data.investment.month_contributed_cents, 0);
+    assert.equal(initial.data.investment.month_contributed_cents, 1000000);
     assert.equal((await move('inicial', 500)).status, 422, 'saldo inicial só antes do primeiro movimento');
     await move('aporte', 20000);
+    await move('rendimento', 999);
     const summary = await api(env, 'GET', `/summary?scope=me&month=${thisMonth()}`, { cookie: adminCookie });
-    assert.equal(summary.data.invested_cents, 20000, 'só o aporte do mês reduz a sobra');
+    assert.equal(summary.data.invested_cents, 1020000, 'saldo inicial + aporte; rendimento não vem do salário');
+    assert.equal(summary.data.leftover_cents, 2000000 - 1020000);
   });
 
   test('membro cria e remove a própria caixinha, mas não remove a do casal', async () => {

@@ -623,25 +623,35 @@
 
 .fab {
   position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: calc(5rem + env(safe-area-inset-bottom));
+  right: max(0.85rem, env(safe-area-inset-right));
+  bottom: calc(4.9rem + env(safe-area-inset-bottom));
   z-index: 31;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 56px;
-  padding: 0 1.25rem 0 1rem;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 700;
-  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--primary) 70%, transparent);
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--primary) 75%, transparent);
+}
+
+/* No celular o botão é só o "+": o texto fica para leitores de tela. */
+.fab span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .fab .icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 /* ---------------- Componentes de conteúdo ---------------- */
@@ -1679,6 +1689,20 @@
   .fab {
     bottom: 2rem;
     right: max(2rem, calc((100vw - 760px) / 2 - 7rem));
+    display: inline-flex;
+    gap: 0.4rem;
+    width: auto;
+    height: 48px;
+    padding: 0 1.1rem 0 0.9rem;
+    border-radius: 999px;
+  }
+
+  .fab span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
   }
 
   .toasts {
