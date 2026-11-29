@@ -1,5 +1,6 @@
 /**
- * Resumo do mês: entradas, saídas, investido (aportes − resgates) e sobra,
+ * Resumo do mês: entradas, saídas, investido (aportes e saldos iniciais −
+ * resgates, sempre da mesma aba) e sobra = entradas − saídas − investido,
  * gastos por categoria e evolução dos últimos 12 meses. Somas no SQLite,
  * sempre em centavos inteiros.
  */
@@ -36,7 +37,7 @@ export async function getSummary(env, session, query) {
   const invested = scopeFilter(scope, session, partnership, 'i');
   const investedRows = await all(env.DB,
     `SELECT substr(m.occurred_on, 1, 7) AS month,
-            SUM(CASE m.type WHEN 'aporte' THEN m.amount_cents WHEN 'resgate' THEN -m.amount_cents ELSE 0 END) AS total
+            SUM(CASE m.type WHEN 'aporte' THEN m.amount_cents WHEN 'inicial' THEN m.amount_cents WHEN 'resgate' THEN -m.amount_cents ELSE 0 END) AS total
        FROM investment_moves m JOIN investments i ON i.id = m.investment_id
       WHERE ${invested.where} AND m.deleted_at IS NULL AND i.deleted_at IS NULL AND m.occurred_on BETWEEN ? AND ?
       GROUP BY month`, ...invested.params, seriesFrom, to);

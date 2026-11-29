@@ -368,7 +368,7 @@ export function openInvestmentForm(ctx, { preset } = {}) {
     if (!name.value.trim()) name.value = kindInfo(kind).label.replace(/ \(.+\)$/, '');
   });
   const goal = moneyField({ label: 'Meta (opcional)', name: 'goal', hint: 'Quanto você quer juntar nessa caixinha.' });
-  const initial = moneyField({ label: 'Quanto já tem guardado? (opcional)', name: 'initial', hint: 'Entra como saldo inicial: não conta como investido neste mês.' });
+  const initial = moneyField({ label: 'Quanto já tem guardado? (opcional)', name: 'initial', hint: 'Sai da sobra deste mês, como um aporte (da aba em que a caixinha for criada).' });
   const target = destination(ctx);
   const submit = submitButton('Criar caixinha');
   const form = el('form', { class: 'form', novalidate: true },
@@ -404,6 +404,16 @@ const MOVE_TEXT = {
   resgate: { title: 'Resgatar', button: 'Resgatar', done: 'Resgate registrado.' },
 };
 
+/** Quanto ainda sobra no mês da aba atual (entradas − saídas − investido). */
+function leftoverHint(ctx) {
+  const node = el('p', { class: 'notice', text: 'Calculando a sobra do mês…' });
+  const tab = ctx.state.scope === 'couple' ? '"Nós dois"' : '"Meu"';
+  api.summary(ctx.state.scope, ctx.state.month).then((summary) => {
+    node.textContent = `Sobra de ${monthNameShort(ctx.state.month)} em ${tab} antes deste aporte: ${money(summary.leftover_cents)}. O aporte sai dessa sobra.`;
+  }).catch(() => node.remove());
+  return node;
+}
+
 export function openMoveForm(ctx, investment, type) {
   const id = newId();
   const text = MOVE_TEXT[type];
@@ -412,7 +422,8 @@ export function openMoveForm(ctx, investment, type) {
   const note = el('input', { class: 'input', type: 'text', maxlength: 80, placeholder: 'Opcional' });
   const submit = submitButton(text.button);
   const form = el('form', { class: 'form', novalidate: true },
-    el('p', { class: 'form-hint', text: `Saldo atual: ${money(investment.balance_cents)}` }),
+    el('p', { class: 'form-hint', text: `Saldo atual da caixinha: ${money(investment.balance_cents)}` }),
+    type === 'aporte' ? leftoverHint(ctx) : null,
     amount.wrapper, date.wrapper,
     el('label', { class: 'field' }, el('span', { class: 'field__label', text: 'Observação' }), note),
     submit);

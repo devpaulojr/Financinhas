@@ -171,9 +171,11 @@ Rodar `npm run admin` redefine a senha do administrador e encerra as sessões de
   de valor funciona como app de banco (os dígitos entram da direita para a esquerda).
 - **Idempotência:** cada lançamento e movimento nasce no aparelho com um UUID. Duplo toque ou reenvio por
   internet instável não duplica nada (`ON CONFLICT DO NOTHING`).
-- **Caixinhas:** resgate ou perda maiores que o saldo são recusados. O **saldo inicial** (dinheiro que já
-  estava guardado antes do app) entra no saldo, mas não conta como "investido no mês" — não distorce a sobra.
-- **Sobra do mês** = entradas − saídas − (aportes − resgates do mês).
+- **Caixinhas:** resgate ou perda maiores que o saldo são recusados. Todo dinheiro colocado numa caixinha
+  (aporte ou o valor que já estava guardado ao criá-la) **sai da sobra do mês da mesma aba**: caixinha do
+  "Meu" desconta só do "Meu"; do "Nós dois", só do "Nós dois". Resgate devolve; rendimento e perda mudam
+  apenas o saldo da caixinha.
+- **Sobra do mês** = entradas − saídas − (aportes e saldos iniciais − resgates do mês), sempre dentro da mesma aba.
 - **Exclusão lógica** com "Desfazer" (só quem removeu, em até 7 dias).
 
 ---

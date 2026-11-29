@@ -2,8 +2,9 @@
  * Caixinhas de investimento e seus movimentos.
  *   inicial (+) · aporte (+) · resgate (−) · rendimento (+) · perda (−)
  * Saldo = inicial + aportes + rendimentos − resgates − perdas (centavos inteiros).
- * "inicial" é o que já estava guardado antes do app: entra no saldo, mas não
- * conta como investido no mês (não tira da sobra de ninguém).
+ * Regra: todo dinheiro colocado numa caixinha (aporte ou saldo inicial) sai da
+ * sobra do mês da mesma aba — "Meu" ou "Nós dois". Resgate devolve.
+ * Rendimento e perda mudam só o saldo da caixinha (não vêm do salário).
  */
 
 import { notFound, forbidden, conflict, invalid } from '../lib/http.js';
@@ -26,7 +27,7 @@ const SELECT_INVESTMENT = `
                            WHEN m.deleted_at IS NULL AND m.type = 'resgate' THEN -m.amount_cents END), 0) AS contributed_cents,
          COALESCE(SUM(CASE WHEN m.deleted_at IS NULL AND m.type = 'rendimento' THEN m.amount_cents
                            WHEN m.deleted_at IS NULL AND m.type = 'perda' THEN -m.amount_cents END), 0) AS yield_cents,
-         COALESCE(SUM(CASE WHEN m.deleted_at IS NULL AND m.occurred_on BETWEEN ? AND ? AND m.type = 'aporte' THEN m.amount_cents
+         COALESCE(SUM(CASE WHEN m.deleted_at IS NULL AND m.occurred_on BETWEEN ? AND ? AND m.type IN ('inicial', 'aporte') THEN m.amount_cents
                            WHEN m.deleted_at IS NULL AND m.occurred_on BETWEEN ? AND ? AND m.type = 'resgate' THEN -m.amount_cents END), 0) AS month_contributed_cents,
          COUNT(CASE WHEN m.id IS NOT NULL AND m.deleted_at IS NULL THEN 1 END) AS moves_count
     FROM investments i
