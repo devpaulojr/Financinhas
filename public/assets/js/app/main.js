@@ -10,6 +10,7 @@ import { el, qs, qsa } from '../dom.js';
 import { api, ApiError } from '../api.js';
 import { setTooltipElement, hideTooltip } from '../charts.js';
 import { createSheet } from './sheet.js';
+import { bindThemeToggle } from './theme.js';
 import { currentMonth, shiftMonth, monthName, errorState, toast } from './ui.js';
 import { openEntryForm, openInvestmentForm } from './forms.js';
 import { homeScreen } from './home.js';
@@ -218,8 +219,14 @@ document.addEventListener('visibilitychange', () => {
 /* Início                                                                    */
 /* ------------------------------------------------------------------------ */
 
+// Trocou o tema: redesenha a tela (os gráficos leem as cores do tema).
+document.addEventListener('financinhas:theme', () => {
+  if (state.me && !sheetDialog.open) render();
+});
+
 async function boot() {
   setTooltipElement(qs('[data-tooltip]'));
+  bindThemeToggle(qs('[data-theme-toggle]'));
   state.screen = screenFromHash();
   state.scope = readScope();
   try {

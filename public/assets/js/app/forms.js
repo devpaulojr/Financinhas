@@ -9,7 +9,7 @@ import { formatDate, formatDateTime, todayISO, isValidISODate } from '../format.
 import { derivePasswordKey, passwordProblem } from '../password-key.js';
 import {
   money, moneyField, toast, formError, setBusy, segmented, newId, yesterdayISO, confirmDialog,
-  shiftMonth, monthNameShort,
+  shiftMonth, monthNameShort, monthName,
 } from './ui.js';
 
 export const INVESTMENT_KINDS = Object.freeze([
@@ -25,25 +25,63 @@ export const INVESTMENT_KINDS = Object.freeze([
 
 export const kindInfo = (kind) => INVESTMENT_KINDS.find((item) => item.value === kind) ?? INVESTMENT_KINDS.at(-1);
 
-function dateField(initial = todayISO(), label = 'Data') {
-  const input = el('input', { class: 'input', type: 'date', name: 'date', value: initial, max: '2100-12-31', min: '2000-01-01', 'aria-label': 'Data' });
+const currentMonthISO = () => todayISO().slice(0, 7);
+
+/**
+ * Data padrão de um lançamento novo: hoje, ou — se a pessoa está vendo outro
+ * mês (ex.: dezembro, para o salário de dezembro que cai em novembro) — o
+ * mesmo dia dentro do mês que está na tela.
+ */
+export function defaultDate(ctx) {
+  const today = todayISO();
+  const month = ctx?.state?.month;
+  if (!month || today.startsWith(month)) return today;
+  const [year, m] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return `${month}-${String(Math.min(Number(today.slice(8, 10)), last)).padStart(2, '0')}`;
+}
+
+/** Se a data cai fora do mês atual, confirma antes de salvar. */
+export async function confirmOtherMonth(isoDate, what = 'Este lançamento') {
+  const month = isoDate.slice(0, 7);
+  if (month === currentMonthISO()) return true;
+  return confirmDialog({
+    title: `Lançar em ${monthName(month).toLowerCase()}?`,
+    text: `${what} vai contar em ${monthName(month).toLowerCase()}, e não em ${monthName(currentMonthISO()).toLowerCase()}. Os totais de ${monthNameShort(currentMonthISO())} não mudam.`,
+    okLabel: `Sim, em ${monthNameShort(month)}`,
+    danger: false,
+  });
+}
+
+function dateField(initial = todayISO(), title = 'Data', viewingMonth = null) {
+  const input = el('input', { class: 'input', type: 'date', name: 'date', value: initial, max: '2100-12-31', min: '2000-01-01', 'aria-label': title });
   const quick = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos de data' });
   const options = [['Hoje', todayISO()], ['Ontem', yesterdayISO()]];
+  if (viewingMonth && viewingMonth !== currentMonthISO() && initial.startsWith(viewingMonth)) {
+    options.unshift([`Em ${monthNameShort(viewingMonth)}`, initial]);
+  }
+  const note = el('p', { class: 'month-note', 'aria-live': 'polite' });
   const sync = () => {
     for (const chip of quick.children) chip.setAttribute('aria-pressed', String(chip.dataset.date === input.value));
+    const month = (input.value || '').slice(0, 7);
+    const other = isValidISODate(input.value) && month !== currentMonthISO();
+    note.hidden = !other;
+    note.textContent = other ? `Vai contar em ${monthName(month).toLowerCase()}.` : '';
   };
   for (const [label, value] of options) {
     const chip = el('button', { class: 'chip', type: 'button', dataset: { date: value }, text: label });
     chip.addEventListener('click', () => {
       input.value = value;
       sync();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     quick.append(chip);
   }
   input.addEventListener('change', sync);
+  input.addEventListener('input', sync);
   sync();
   return {
-    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: label }), quick, input),
+    wrapper: el('div', { class: 'field' }, el('span', { class: 'field__label', text: title }), quick, input, note),
     get value() { return input.value; },
   };
 }
@@ -159,7 +197,7 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
   const amount = moneyField({ label: 'Valor', big: true, initialCents: entry?.amount_cents ?? 0 });
   const description = el('input', { class: 'input', type: 'text', name: 'description', maxlength: 120, placeholder: kind === 'expense' ? 'Ex.: compra do mês' : 'Ex.: salário de novembro', value: entry?.description ?? '' });
   const categories = el('div', { class: 'chips', role: 'group', 'aria-label': 'Categoria' });
-  const date = dateField(entry?.occurred_on);
+  const date = editing ? dateField(entry.occurred_on) : dateField(defaultDate(ctx), 'Data', ctx.state.month);
   const target = editing ? { wrapper: null, shared: entry.shared } : destination(ctx);
   const payment = editing ? null : paymentFields(amount, date);
 
@@ -219,6 +257,8 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
     if (parcelado && (!Number.isInteger(count) || count < 2 || count > 120)) return formError(form, 'Escolha de 2 a 120 parcelas.');
     if (parcelado && payment.state.amountIs === 'total' && amount.cents < count) return formError(form, 'O total é pequeno demais para tantas parcelas.');
     formError(form, null);
+    const changedMonth = !editing || date.value.slice(0, 7) !== entry.occurred_on.slice(0, 7);
+    if (changedMonth && !(await confirmOtherMonth(date.value, parcelado ? 'A 1ª parcela' : (kind === 'income' ? 'Esta entrada' : 'Esta saída')))) return;
     setBusy(submit, true);
     try {
       if (parcelado) {
@@ -368,7 +408,7 @@ export function openMoveForm(ctx, investment, type) {
   const id = newId();
   const text = MOVE_TEXT[type];
   const amount = moneyField({ label: 'Valor', big: true });
-  const date = dateField();
+  const date = dateField(defaultDate(ctx), 'Data', ctx.state.month);
   const note = el('input', { class: 'input', type: 'text', maxlength: 80, placeholder: 'Opcional' });
   const submit = submitButton(text.button);
   const form = el('form', { class: 'form', novalidate: true },
@@ -382,6 +422,7 @@ export function openMoveForm(ctx, investment, type) {
     if (amount.cents <= 0) return formError(form, 'Digite o valor.');
     if (type === 'resgate' && amount.cents > investment.balance_cents) return formError(form, 'O valor é maior que o saldo da caixinha.');
     formError(form, null);
+    if (!(await confirmOtherMonth(date.value, type === 'aporte' ? 'Este aporte' : 'Este resgate'))) return;
     setBusy(submit, true);
     try {
       await api.addMove(investment.id, { id, type, amount_cents: amount.cents, occurred_on: date.value, note: note.value });

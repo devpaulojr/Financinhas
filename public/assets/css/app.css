@@ -42,8 +42,9 @@
   --series-target: #64748b;
 }
 
+/* Escuro: segue o aparelho, a menos que a pessoa escolha "Claro" em Ajustes */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0d111c;
     --surface: #161c2b;
@@ -75,6 +76,40 @@
     --series-3: #2dd4bf;
     --series-target: #cbd5e1;
   }
+}
+
+/* Escuro escolhido manualmente */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d111c;
+  --surface: #161c2b;
+  --surface-2: #1e2537;
+  --border: #2a3247;
+  --text: #e8ecf4;
+  --text-muted: #a5aec0;
+  --text-subtle: #7a8499;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-soft: rgb(129 140 248 / 0.16);
+  --on-primary: #0d111c;
+  --income: #4ade80;
+  --income-soft: rgb(74 222 128 / 0.12);
+  --expense: #fb923c;
+  --expense-soft: rgb(251 146 60 / 0.12);
+  --danger: #f87171;
+  --invest: #c4b5fd;
+  --invest-soft: rgb(196 181 253 / 0.14);
+  --hero-from: #1b2440;
+  --hero-to: #2d3a63;
+  --shadow: 0 10px 30px -18px rgb(0 0 0 / 0.8);
+  --chart-grid: #2a3247;
+  --chart-axis: #4a5370;
+  --positive: #22c55e;
+  --negative: #ef4444;
+  --series-1: #818cf8;
+  --series-2: #fb923c;
+  --series-3: #2dd4bf;
+  --series-target: #cbd5e1;
 }
 
 .app-body,
@@ -1535,6 +1570,32 @@
 
 .month__label.is-other {
   color: var(--primary);
+}
+
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+}
+
+.month-note {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--expense-soft);
+  color: var(--expense);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+@media (max-width: 440px) {
+  .topbar__brand span {
+    display: none;
+  }
 }
 
 /* Para onde vai o lançamento (segue a aba) e parcelamento */

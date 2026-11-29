@@ -7,7 +7,8 @@ import { el, icon } from '../dom.js';
 import { api } from '../api.js';
 import { config } from '../config.js';
 import { formatDate, formatDateTime, todayISO } from '../format.js';
-import { card, toast, confirmDialog, setBusy } from './ui.js';
+import { card, toast, confirmDialog, setBusy, segmented } from './ui.js';
+import { getTheme, setTheme } from './theme.js';
 import {
   openPasswordForm, openInviteForm, openCategoryForm, showCode,
 } from './forms.js';
@@ -206,6 +207,15 @@ async function myActivityCard() {
     events.length ? list : el('p', { class: 'form-hint', text: 'Nada por aqui ainda.' }));
 }
 
+function appearanceCard() {
+  const control = segmented(
+    [{ value: 'auto', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }],
+    getTheme(),
+    { label: 'Tema', onChange: (value) => setTheme(value) },
+  );
+  return card('Aparência', 'Automático segue o tema do celular. Também dá para trocar pelo botão de sol/lua no topo.', control);
+}
+
 function privacyCard() {
   return el('details', { class: 'card tips' },
     el('summary', { class: 'card__title', text: 'Como sua privacidade é protegida' }),
@@ -351,6 +361,7 @@ export async function settingsScreen(ctx) {
   return [
     profileCard(ctx),
     share,
+    appearanceCard(),
     securityCard(ctx),
     mine,
     isAdmin ? el('h2', { class: 'section-title', text: 'Administração' }) : null,
