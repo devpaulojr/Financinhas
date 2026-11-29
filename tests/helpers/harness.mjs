@@ -2,13 +2,19 @@
  * Executa o Worker real contra um banco SQLite em memória com a mesma
  * migração do D1 (node:sqlite), sem rede e sem Cloudflare.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../../src/worker.js';
 import { buildAdminCommand } from '../../scripts/lib/admin-account.mjs';
 
 export const BASE = 'https://financinhas.test';
-const MIGRATION = readFileSync(new URL('../../migrations/0001_initial.sql', import.meta.url), 'utf8');
+const MIGRATIONS_DIR = new URL('../../migrations/', import.meta.url);
+// Todas as migrações, em ordem, como o `wrangler d1 migrations apply` faz.
+const MIGRATION = readdirSync(MIGRATIONS_DIR)
+  .filter((name) => name.endsWith('.sql'))
+  .sort()
+  .map((name) => readFileSync(new URL(name, MIGRATIONS_DIR), 'utf8'))
+  .join('\n');
 
 /** Implementação mínima da API do D1 sobre node:sqlite. */
 export function createD1() {

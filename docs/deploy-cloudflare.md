@@ -67,8 +67,9 @@ Abra o endereço com `/entrar` no final e entre com o e-mail e a senha que você
 
 1. Você: **Ajustes → Compartilhar com meu par** → escolha a pessoa → **Pedir para compartilhar**.
 2. Ela: abre o app; o convite aparece no **Início** → **Ver convite** → **Aceitar**.
-3. Pronto: aparecem as abas **Meu** e **Nós dois** no topo. Ao lançar, cada um escolhe **Só eu** ou
-   **Nós dois**. O que é "Só eu" nunca aparece para o outro.
+3. Pronto: aparecem as abas **Meu** e **Nós dois** no topo. Elas são separadas: o que for lançado
+   na aba **Nós dois** aparece para os dois; o que estiver em **Meu** nunca aparece para o outro e
+   não entra nas contas do casal.
 
 ## 7. Dia a dia
 

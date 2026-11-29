@@ -96,7 +96,7 @@ function paintChrome() {
     tab.setAttribute('aria-controls', 'tela');
     tab.tabIndex = selected ? 0 : -1;
   }
-  document.body.dataset.scope = state.scope;
+  document.body.dataset.activeScope = state.scope;
 
   fab.hidden = !screen.fab;
   if (screen.fab) {

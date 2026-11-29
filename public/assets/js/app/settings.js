@@ -64,7 +64,7 @@ async function shareCard(ctx) {
   const explain = el('ol', { class: 'share-steps' },
     el('li', { text: 'Você escolhe a pessoa e pede para compartilhar.' }),
     el('li', { text: 'Ela aceita no app dela. Sem o aceite, nada é compartilhado.' }),
-    el('li', { text: 'Só aparece para os dois o que cada um marcar como "Nós dois". O resto continua privado.' }),
+    el('li', { text: 'Surge a aba "Nós dois": o que for lançado nela aparece para os dois. O seu "Meu" continua separado e privado.' }),
     el('li', { text: 'Qualquer um pode parar de compartilhar quando quiser. Nada é apagado.' }));
 
   if (!partnership) {
@@ -153,7 +153,7 @@ async function shareCard(ctx) {
     },
   });
   return card('Compartilhando com ' + partner, `Desde ${formatDate(todayISO(new Date(partnership.since)))}`,
-    el('p', { class: 'form-hint', text: 'Use a aba "Nós dois" no topo para ver os números do casal. Ao lançar, escolha "Só eu" ou "Nós dois".' }),
+    el('p', { class: 'form-hint', text: 'As abas "Meu" e "Nós dois" no topo são separadas: o que você lança em cada uma fica só nela, e nenhum valor soma nas duas.' }),
     stop);
 }
 
@@ -210,7 +210,7 @@ function privacyCard() {
   return el('details', { class: 'card tips' },
     el('summary', { class: 'card__title', text: 'Como sua privacidade é protegida' }),
     el('ul', { class: 'share-steps' },
-      el('li', { text: 'Cada pessoa tem um espaço próprio. O que é "Só eu" ninguém mais vê — nem o administrador.' }),
+      el('li', { text: 'Cada pessoa tem um espaço próprio ("Meu"). Ninguém mais vê o que está nele — nem o administrador.' }),
       el('li', { text: 'A visão "Nós dois" só existe depois que os dois aceitam, e mostra apenas o que foi marcado para o casal.' }),
       el('li', { text: 'Sua senha nunca sai do aparelho: o app envia só uma chave derivada dela, que o servidor guarda de forma irreversível.' }),
       el('li', { text: 'Os dados ficam no banco D1 da Cloudflare, acessados só por esta aplicação, com conexão sempre criptografada (HTTPS).' }),

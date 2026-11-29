@@ -1537,6 +1537,55 @@
   color: var(--primary);
 }
 
+/* Para onde vai o lançamento (segue a aba) e parcelamento */
+.destination {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.destination--couple {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.plan-box {
+  display: grid;
+  gap: 1rem;
+  padding: 0.9rem;
+  border: 1px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 14px;
+}
+
+.input--count {
+  max-width: 8rem;
+}
+
+.plan-preview {
+  font-size: 0.88rem;
+}
+
+.progress--thin {
+  display: block;
+  height: 6px;
+  margin-top: 0.3rem;
+}
+
+.item--compact {
+  min-height: 48px;
+}
+
+.item.is-past .item__title,
+.item.is-past .item__amount {
+  color: var(--text-subtle);
+}
+
 /* ---------------- Computador e tablet ---------------- */
 @media (min-width: 900px) {
   .nav {

@@ -4,8 +4,10 @@
 
 import { el, icon } from '../dom.js';
 import { api } from '../api.js';
+import { formatDayMonth } from '../format.js';
+import { ratioBps } from '../finance-math.js';
 import { money, monthNameShort, dayLabel, emptyState } from './ui.js';
-import { openEntryForm, openEntryDetails, removeEntry } from './forms.js';
+import { openEntryForm, openEntryDetails, removeEntry, openPlanDetails } from './forms.js';
 
 function hero(ctx, summary) {
   const negative = summary.leftover_cents < 0;
@@ -49,18 +51,24 @@ function pendingInvite(ctx) {
 function entryRow(ctx, entry) {
   const couple = ctx.state.scope === 'couple';
   const sign = entry.kind === 'income' ? '+' : '−';
+  const name = entry.description || entry.category.name;
+  const installment = entry.plan ? (entry.plan.number ? `${entry.plan.number}/${entry.plan.of}` : 'antecipação') : null;
   const meta = el('span', { class: 'item__meta' },
     el('span', { text: entry.category.name }),
-    couple ? el('span', { text: `· ${entry.mine ? 'você' : entry.author.name}` }) : null,
-    !couple && entry.shared ? el('span', { class: 'badge' }, icon('heart-handshake'), 'Nós dois') : null);
-  const main = el('button', { class: 'item__main', type: 'button', 'aria-label': `${entry.description || entry.category.name}, ${sign} ${money(entry.amount_cents)}. Ver detalhes` },
-    el('span', { class: 'item__title', text: entry.description || entry.category.name }),
+    installment ? el('span', { class: 'badge badge--muted', text: installment }) : null,
+    couple ? el('span', { text: `· ${entry.mine ? 'você' : entry.author.name}` }) : null);
+  const main = el('button', { class: 'item__main', type: 'button', 'aria-label': `${name}${installment ? `, parcela ${installment}` : ''}, ${sign} ${money(entry.amount_cents)}. Ver detalhes` },
+    el('span', { class: 'item__title', text: name }),
     meta);
   main.addEventListener('click', () => openEntryDetails(ctx, entry));
 
   let remove = null;
-  if (entry.can_delete) {
-    remove = el('button', { class: 'icon-btn icon-btn--subtle', type: 'button', 'aria-label': `Remover ${entry.description || entry.category.name}` }, icon('trash-2'));
+  if (entry.plan) {
+    // Parcela: remover avulsa abriria um buraco; as ações ficam no parcelamento.
+    remove = el('button', { class: 'icon-btn icon-btn--subtle', type: 'button', 'aria-label': `Parcelamento de ${name}` }, icon('list'));
+    remove.addEventListener('click', () => openPlanDetails(ctx, entry.plan.id));
+  } else if (entry.can_delete) {
+    remove = el('button', { class: 'icon-btn icon-btn--subtle', type: 'button', 'aria-label': `Remover ${name}` }, icon('trash-2'));
     remove.addEventListener('click', () => removeEntry(ctx, entry));
   }
   return el('li', { class: 'item' },
@@ -83,6 +91,34 @@ function entryList(ctx, entries) {
   return list;
 }
 
+/** Parcelamentos em andamento na aba atual (como a fatura futura do cartão). */
+function plansCard(ctx, { plans, totals }) {
+  if (plans.length === 0) return null;
+  const list = el('ul', { class: 'list', 'aria-label': 'Parcelamentos em andamento' });
+  for (const plan of plans) {
+    const name = plan.description || plan.category.name;
+    const done = plan.installments - plan.remaining_count;
+    const fill = el('div', { class: 'progress__fill' });
+    fill.style.width = `${(ratioBps(done, plan.installments) ?? 0) / 100}%`;
+    const main = el('button', { class: 'item__main', type: 'button', 'aria-label': `${name}: ${done} de ${plan.installments} parcelas. Ver parcelamento` },
+      el('span', { class: 'item__title', text: name }),
+      el('span', { class: 'item__meta', text: `${done}/${plan.installments} · próxima ${formatDayMonth(plan.next_on)} · faltam ${money(plan.remaining_cents)}` }),
+      el('span', { class: 'progress progress--thin', 'aria-hidden': 'true' }, fill));
+    main.addEventListener('click', () => openPlanDetails(ctx, plan.id));
+    list.append(el('li', { class: 'item' },
+      el('span', { class: 'item__icon', 'aria-hidden': 'true', text: plan.category.icon }),
+      main,
+      el('span', { class: 'item__amount amount--expense', text: `${money(plan.installment_cents ?? 0)}/mês` }),
+      el('span', { 'aria-hidden': 'true' })));
+  }
+  return el('section', { class: 'card card--flush' },
+    el('div', { class: 'card__head' },
+      el('div', {},
+        el('h2', { class: 'card__title', text: 'Parcelados' }),
+        el('p', { class: 'card__subtitle', text: `${money(totals.monthly_cents)} por mês · faltam ${money(totals.remaining_cents)} no total` }))),
+    list);
+}
+
 function firstSteps(ctx) {
   const add = el('button', { class: 'btn btn--primary', type: 'button' }, icon('plus'), 'Adicionar o primeiro');
   add.addEventListener('click', () => openEntryForm(ctx, { kind: 'income' }));
@@ -91,7 +127,7 @@ function firstSteps(ctx) {
     emoji: couple ? '💞' : '🌱',
     title: couple ? 'Nada do casal neste mês' : 'Seu espaço está vazio',
     text: couple
-      ? 'Ao adicionar um lançamento, escolha "Nós dois" para ele aparecer aqui para vocês dois.'
+      ? 'Tudo o que vocês lançarem nesta aba aparece para os dois. O que está em "Meu" continua separado e privado.'
       : 'Comece pelo que entra (salário, extras) e depois registre as saídas do dia a dia. Só você vê o que lançar aqui.',
     action: add,
   });
@@ -99,7 +135,7 @@ function firstSteps(ctx) {
 
 export async function homeScreen(ctx) {
   const { scope, month } = ctx.state;
-  const [summary, { entries }] = await Promise.all([api.summary(scope, month), api.entries(scope, month)]);
+  const [summary, { entries }, plans] = await Promise.all([api.summary(scope, month), api.entries(scope, month), api.plans(scope)]);
 
   const content = entries.length
     ? el('section', { class: 'card card--flush' },
@@ -109,5 +145,5 @@ export async function homeScreen(ctx) {
       entryList(ctx, entries))
     : firstSteps(ctx);
 
-  return [pendingInvite(ctx), hero(ctx, summary), quickActions(ctx), content];
+  return [pendingInvite(ctx), hero(ctx, summary), quickActions(ctx), plansCard(ctx, plans), content];
 }

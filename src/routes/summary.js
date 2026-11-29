@@ -6,13 +6,7 @@
 
 import { all } from '../lib/db.js';
 import { monthRange, previousMonths } from '../lib/validate.js';
-import { resolveScope } from './access.js';
-
-function investedFilter(scope, session, partnership) {
-  // "Meu": movimentos que eu fiz. "Casal": movimentos nas caixinhas do casal.
-  if (scope === 'couple') return { where: 'i.partnership_id = ?', params: [partnership.id] };
-  return { where: 'm.created_by = ?', params: [session.user.id] };
-}
+import { resolveScope, scopeFilter } from './access.js';
 
 export async function getSummary(env, session, query) {
   const month = query.get('month');
@@ -38,7 +32,8 @@ export async function getSummary(env, session, query) {
        FROM entries e WHERE ${where} AND e.deleted_at IS NULL AND e.occurred_on BETWEEN ? AND ?
       GROUP BY month, e.kind`, ...params, seriesFrom, to);
 
-  const invested = investedFilter(scope, session, partnership);
+  // Investido: movimentos nas caixinhas da mesma aba (as abas nunca se somam).
+  const invested = scopeFilter(scope, session, partnership, 'i');
   const investedRows = await all(env.DB,
     `SELECT substr(m.occurred_on, 1, 7) AS month,
             SUM(CASE m.type WHEN 'aporte' THEN m.amount_cents WHEN 'resgate' THEN -m.amount_cents ELSE 0 END) AS total

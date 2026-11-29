@@ -17,6 +17,7 @@ import {
 } from './routes/investments.js';
 import { getSummary } from './routes/summary.js';
 import { myActivity } from './routes/account.js';
+import { listPlans, createPlan, getPlan, anticipatePlan, cancelPlan } from './routes/plans.js';
 import {
   listUsers, inviteUser, issueUserCode, setUserStatus, listCategories, createCategory, updateCategory, listAudit, exportCsv,
 } from './routes/admin.js';
@@ -74,6 +75,15 @@ const ROUTES = [
   ['PATCH', '/entries/:id', async ({ env, session, params, body }) => json(await updateEntry(env, session, params.id, body))],
   ['DELETE', '/entries/:id', async ({ env, session, params }) => json(await deleteEntry(env, session, params.id))],
   ['POST', '/entries/:id/restore', async ({ env, session, params }) => json(await restoreEntry(env, session, params.id))],
+
+  ['GET', '/plans', async ({ env, session, url }) => json(await listPlans(env, session, url.searchParams))],
+  ['POST', '/plans', async ({ env, session, body }) => {
+    const result = await createPlan(env, session, body);
+    return json(result.body, result.status);
+  }],
+  ['GET', '/plans/:id', async ({ env, session, params }) => json(await getPlan(env, session, params.id))],
+  ['POST', '/plans/:id/anticipate', async ({ env, session, params, body }) => json(await anticipatePlan(env, session, params.id, body))],
+  ['DELETE', '/plans/:id', async ({ env, session, params, url }) => json(await cancelPlan(env, session, params.id, url.searchParams))],
 
   ['GET', '/investments', async ({ env, session, url }) => json(await listInvestments(env, session, url.searchParams))],
   ['POST', '/investments', async ({ env, session, body }) => {

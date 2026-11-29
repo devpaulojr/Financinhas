@@ -12,10 +12,11 @@ const SELECT_ENTRY = `
   SELECT e.id, e.owner_id, e.partnership_id, e.kind, e.amount_cents, e.occurred_on, e.description,
          e.created_at, e.updated_at, e.deleted_at, e.deleted_by,
          c.id AS category_id, c.name AS category_name, c.icon AS category_icon,
-         u.name AS author_name
+         u.name AS author_name, e.plan_id, e.installment_no, p.installments AS plan_installments
     FROM entries e
     JOIN categories c ON c.id = e.category_id
-    JOIN users u ON u.id = e.owner_id`;
+    JOIN users u ON u.id = e.owner_id
+    LEFT JOIN installment_plans p ON p.id = e.plan_id`;
 
 function present(row, session, partnership) {
   return {
@@ -26,6 +27,8 @@ function present(row, session, partnership) {
     description: row.description,
     category: { id: row.category_id, name: row.category_name, icon: row.category_icon },
     author: { id: row.owner_id, name: row.author_name },
+    // Parcela de um parcelamento: { id, number: 3, of: 48 } (number null = antecipação)
+    plan: row.plan_id ? { id: row.plan_id, number: row.installment_no, of: row.plan_installments } : null,
     created_at: row.created_at,
     updated_at: row.updated_at,
     ...permissionsFor(row, session, partnership),
@@ -41,7 +44,7 @@ async function loadVisible(env, session, id, { includeDeleted = false } = {}) {
   return { row, partnership };
 }
 
-async function validCategory(env, categoryId, kind) {
+export async function validCategory(env, categoryId, kind) {
   const category = typeof categoryId === 'string'
     ? await first(env.DB, 'SELECT id, kind FROM categories WHERE id = ? AND archived_at IS NULL', categoryId)
     : null;
