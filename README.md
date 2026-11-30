@@ -11,6 +11,8 @@ compartilhar. Os dados ficam no banco **Cloudflare D1**, atrás de uma API próp
 - **Membros**: adicionam e removem os próprios lançamentos e caixinhas.
 - **Caixinhas de investimento** com meta, aportes, resgates, "atualizar saldo" (rendimentos) e histórico.
 - **Relatórios** simples: para onde foi o dinheiro e a sobra dos últimos 12 meses.
+- **Parcelamentos** como no cartão: cada parcela entra sozinha no mês dela (1/4, 2/4…), com antecipar e cancelar.
+- **Replicar**: copie do "Meu" para o "Nós dois" só o que quiser, escolhendo o mês, sem lançar de novo.
 - **Centavos inteiros** do aparelho ao banco; lançamentos repetidos por duplo toque não duplicam.
 
 ## Começar (Windows, CMD)
@@ -40,7 +42,7 @@ seu computador) e publica o app. Passo a passo completo, convites e problemas co
 | `npm run admin` | Cria ou redefine a conta de administrador |
 | `npm run setup:local` | Banco local (pasta `.wrangler/`) com um administrador de teste |
 | `npm run dev` | App local em <http://localhost:8787> (`wrangler dev`) |
-| `npm test` | 73 testes: API, privacidade, permissões, centavos, deploy e guardas de segurança |
+| `npm test` | 81 testes: API, privacidade, permissões, centavos, deploy e guardas de segurança |
 | `npm run check:deploy` | Valida o pacote do Worker sem publicar (`wrangler deploy --dry-run`) |
 
 ## Estrutura

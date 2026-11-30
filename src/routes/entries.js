@@ -13,7 +13,8 @@ const SELECT_ENTRY = `
   SELECT e.id, e.owner_id, e.partnership_id, e.kind, e.amount_cents, e.occurred_on, e.period, e.description,
          e.created_at, e.updated_at, e.deleted_at, e.deleted_by,
          c.id AS category_id, c.name AS category_name, c.icon AS category_icon,
-         u.name AS author_name, e.plan_id, e.installment_no, p.installments AS plan_installments
+         u.name AS author_name, e.plan_id, e.installment_no, p.installments AS plan_installments, e.copied_from,
+         EXISTS (SELECT 1 FROM entries r WHERE r.copied_from = e.id AND r.deleted_at IS NULL) AS replicated
     FROM entries e
     JOIN categories c ON c.id = e.category_id
     JOIN users u ON u.id = e.owner_id
@@ -31,6 +32,8 @@ function present(row, session, partnership) {
     author: { id: row.owner_id, name: row.author_name },
     // Parcela de um parcelamento: { id, number: 3, of: 48 } (number null = antecipação)
     plan: row.plan_id ? { id: row.plan_id, number: row.installment_no, of: row.plan_installments } : null,
+    replicated: Boolean(row.replicated), // já tem cópia no "Nós dois"
+    copy: Boolean(row.copied_from), // é cópia de um lançamento do "Meu"
     created_at: row.created_at,
     updated_at: row.updated_at,
     ...permissionsFor(row, session, partnership),

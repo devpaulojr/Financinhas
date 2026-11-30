@@ -162,6 +162,16 @@ const ctx = {
   sheet: createSheet(sheetDialog),
   refresh: () => render(),
   reloadMe,
+  /** Abre a aba "Nós dois" no mês pedido (ex.: depois de replicar). */
+  showCouple(month) {
+    if (!coupleActive()) return;
+    state.scope = 'couple';
+    saveScope('couple');
+    if (month) state.month = month;
+    paintChrome();
+    if (state.screen === 'inicio') render({ loading: true });
+    else location.hash = 'inicio';
+  },
   go(name) {
     if (!Object.hasOwn(SCREENS, name)) return;
     if (state.screen === name) render();

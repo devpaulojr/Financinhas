@@ -29,9 +29,11 @@ export function scopeFilter(scope, session, partnership, alias = 'e') {
     return { where: `${alias}.partnership_id = ?`, params: [partnership.id] };
   }
   if (scope !== 'me' && scope !== undefined && scope !== null) throw invalid('Escopo inválido.', { scope: 'Use me ou couple' });
-  if (!partnership) return { where: `${alias}.owner_id = ?`, params: [session.user.id] };
+  // Cópias feitas com "Replicar" são só do casal: nunca voltam para o "Meu"
+  // (senão, ao encerrar o compartilhamento, o original apareceria em dobro).
+  if (!partnership) return { where: `${alias}.owner_id = ? AND ${alias}.copied_from IS NULL`, params: [session.user.id] };
   return {
-    where: `${alias}.owner_id = ? AND (${alias}.partnership_id IS NULL OR ${alias}.partnership_id <> ?)`,
+    where: `${alias}.owner_id = ? AND ${alias}.copied_from IS NULL AND (${alias}.partnership_id IS NULL OR ${alias}.partnership_id <> ?)`,
     params: [session.user.id, partnership.id],
   };
 }

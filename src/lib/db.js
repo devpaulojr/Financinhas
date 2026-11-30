@@ -38,3 +38,10 @@ export async function audit(db, { actorId = null, action, targetType = null, tar
     actorId, action, targetType, targetId, scope, partnershipId, nowIso(),
   );
 }
+
+/**
+ * UUID v4 gerado pelo próprio SQLite. Permite inserir muitas linhas com UMA
+ * consulta (INSERT … SELECT), em vez de uma consulta por linha — importante
+ * para respeitar o limite de consultas por requisição do D1.
+ */
+export const SQL_UUID = `(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-' || substr('89ab', 1 + (random() & 3), 1) || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))))`;
