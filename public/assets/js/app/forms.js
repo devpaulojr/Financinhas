@@ -7,6 +7,7 @@ import { el, icon } from '../dom.js';
 import { api } from '../api.js';
 import { formatDate, formatDateTime, todayISO, isValidISODate, MONTHS_SHORT } from '../format.js';
 import { derivePasswordKey, passwordProblem } from '../password-key.js';
+import { openReplicate, offerReplicate } from './replicate.js';
 import {
   money, moneyField, toast, formError, setBusy, segmented, newId, yesterdayISO, confirmDialog,
   shiftMonth, monthNameShort, monthName, periodOf, cycleDayOf, currentPeriod, periodRangeLabel,
@@ -295,13 +296,13 @@ export function openEntryForm(ctx, { kind: initialKind = 'expense', entry = null
           id, kind, category_id: categoryId, description: description.value, first_on: date.value, first_period: period.value, installments: count, shared: target.shared,
           ...(payment.state.amountIs === 'each' ? { installment_cents: amount.cents } : { total_cents: amount.cents }),
         });
-        toast(`Parcelado em ${count}x. As próximas parcelas já estão nos meses seguintes.`);
+        offerReplicate(ctx, `Parcelado em ${count}x. As próximas parcelas já estão nos meses seguintes.`, { plans: [id] }, period.value);
       } else if (editing) {
         await api.updateEntry(id, { amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, period: period.value, description: description.value });
         toast('Lançamento atualizado.');
       } else {
         await api.createEntry({ id, kind, amount_cents: amount.cents, category_id: categoryId, occurred_on: date.value, period: period.value, description: description.value, shared: target.shared });
-        toast(kind === 'expense' ? 'Saída registrada.' : 'Entrada registrada.');
+        offerReplicate(ctx, kind === 'expense' ? 'Saída registrada.' : 'Entrada registrada.', { entries: [id] }, period.value);
       }
       ctx.sheet.close();
       ctx.refresh();
@@ -323,6 +324,10 @@ export function openEntryDetails(ctx, entry) {
     el('dt', { text: 'Categoria' }), el('dd', { text: `${entry.category.icon} ${entry.category.name}` }),
     el('dt', { text: 'Data' }), el('dd', { text: formatDate(entry.occurred_on) }),
     el('dt', { text: 'Conta em' }), el('dd', { text: monthName(entry.period) }),
+    entry.replicated ? el('dt', { text: 'Nós dois' }) : null,
+    entry.replicated ? el('dd', { text: 'Já replicado ✓ (a cópia é independente)' }) : null,
+    entry.copy ? el('dt', { text: 'Origem' }) : null,
+    entry.copy ? el('dd', { text: `Copiado do "Meu" de ${entry.author.name}` }) : null,
     entry.plan ? el('dt', { text: 'Parcela' }) : null,
     entry.plan ? el('dd', { text: entry.plan.number ? `${entry.plan.number} de ${entry.plan.of}` : 'Antecipação de parcelas' }) : null,
     entry.description ? el('dt', { text: 'Descrição' }) : null, entry.description ? el('dd', { text: entry.description }) : null,
@@ -336,6 +341,12 @@ export function openEntryDetails(ctx, entry) {
     const edit = el('button', { class: 'btn btn--ghost', type: 'button' }, icon('pencil'), 'Editar');
     edit.addEventListener('click', () => openEntryForm(ctx, { entry }));
     actions.append(edit);
+  }
+  const canReplicate = ctx.state.scope === 'me' && entry.mine && !entry.copy && !entry.shared && ctx.state.me.partnership?.status === 'active';
+  if (canReplicate && !entry.replicated) {
+    const replicate = el('button', { class: 'btn btn--soft', type: 'button' }, icon('share-2'), 'Replicar em "Nós dois"');
+    replicate.addEventListener('click', () => openReplicate(ctx, { fromPeriod: entry.period, preselect: { entries: [entry.id] } }));
+    actions.append(replicate);
   }
   if (entry.plan) {
     const open = el('button', { class: 'btn btn--soft', type: 'button' }, icon('list'), 'Ver parcelamento');
@@ -474,7 +485,7 @@ export function openMoveForm(ctx, investment, type) {
     setBusy(submit, true);
     try {
       await api.addMove(investment.id, { id, type, amount_cents: amount.cents, occurred_on: date.value, period: period.value, note: note.value });
-      toast(text.done);
+      offerReplicate(ctx, text.done, { moves: [id] }, period.value);
       ctx.sheet.close();
       ctx.refresh();
     } catch (error) {
@@ -642,36 +653,45 @@ export function openCategoryForm(ctx, { category = null, onSaved } = {}) {
 /* Parcelamentos                                                             */
 /* ------------------------------------------------------------------------ */
 
-const monthYear = (isoDate) => `${monthNameShort(isoDate.slice(0, 7))}/${isoDate.slice(0, 4)}`;
+const monthYear = (month) => `${monthNameShort(month)}/${month.slice(0, 4)}`;
 
-/** Detalhes de um parcelamento: parcelas, antecipar e cancelar. */
+/**
+ * Detalhes de um parcelamento, sempre em relação ao mês na tela: qual parcela
+ * cai neste mês, quantas faltam depois e quando termina. Cada parcela entra
+ * sozinha no mês dela — não há nada para "pagar" no app.
+ */
 export async function openPlanDetails(ctx, planId) {
+  const month = ctx.state.month;
   let data;
   try {
-    data = await api.plan(planId);
+    data = await api.plan(planId, month);
   } catch (error) {
     toast(error.message, { type: 'error' });
     return;
   }
   const { plan, entries } = data;
   const label = plan.description || plan.category.name;
+  const notStarted = !plan.current_no && plan.first_period > month;
   const summary = el('dl', { class: 'details-list' },
-    el('dt', { text: 'Parcela' }), el('dd', { class: 'amount--expense', text: `${money(plan.installment_cents ?? 0)} por mês` }),
-    el('dt', { text: 'Total' }), el('dd', { text: `${money(plan.total_cents)} em ${plan.installments}x` }),
-    el('dt', { text: 'Já passaram' }), el('dd', { text: `${plan.paid_count} de ${plan.installments} · ${money(plan.paid_cents)}` }),
-    el('dt', { text: 'Faltam' }), el('dd', { text: plan.remaining_count ? `${plan.remaining_count} · ${money(plan.remaining_cents)}` : 'Nenhuma: parcelamento concluído' }),
-    plan.next_on ? el('dt', { text: 'Próxima' }) : null, plan.next_on ? el('dd', { text: formatDate(plan.next_on) }) : null,
+    el('dt', { text: `Em ${monthNameShort(month)}` }),
+    el('dd', { class: 'amount--expense', text: notStarted
+      ? `Ainda não começou (1ª parcela em ${monthYear(plan.first_period)})`
+      : plan.current_no ? `Parcela ${plan.current_no} de ${plan.installments} · ${money(plan.month_cents)}` : (plan.month_cents ? money(plan.month_cents) : 'Nenhuma parcela neste mês') }),
+    el('dt', { text: 'Depois deste mês' }), el('dd', { text: plan.remaining_count ? `Faltam ${plan.remaining_count} · ${money(plan.remaining_cents)}` : 'Nenhuma: é a última' }),
+    el('dt', { text: 'Período' }), el('dd', { text: `De ${monthYear(plan.first_period)} a ${monthYear(plan.last_period)}` }),
+    el('dt', { text: 'Total' }), el('dd', { text: `${money(plan.total_cents)} em ${plan.installments}x de ${money(plan.installment_cents ?? 0)}` }),
     el('dt', { text: 'Categoria' }), el('dd', { text: `${plan.category.icon} ${plan.category.name}` }),
     el('dt', { text: 'Quem vê' }), el('dd', { text: plan.shared ? 'Nós dois' : 'Só você' }),
     el('dt', { text: 'Lançado por' }), el('dd', { text: plan.owner.name }));
 
   const rows = el('ul', { class: 'list' });
   for (const entry of entries) {
-    rows.append(el('li', { class: ['item', 'item--compact', entry.future ? null : 'is-past'] },
-      el('span', { class: 'item__icon', 'aria-hidden': 'true', text: entry.future ? '🗓️' : '✅' }),
+    const state = entry.current ? 'Neste mês' : entry.future ? 'Próximas' : 'Já passou';
+    rows.append(el('li', { class: ['item', 'item--compact', !entry.future && !entry.current ? 'is-past' : null, entry.current ? 'is-current' : null] },
+      el('span', { class: 'item__icon', 'aria-hidden': 'true', text: entry.current ? '📍' : entry.future ? '🗓️' : '✅' }),
       el('span', { class: 'item__main' },
         el('span', { class: 'item__title', text: entry.installment_no ? `Parcela ${entry.installment_no}/${plan.installments}` : 'Antecipação' }),
-        el('span', { class: 'item__meta', text: formatDate(entry.occurred_on) })),
+        el('span', { class: 'item__meta', text: `${monthYear(entry.period)} · ${state}` })),
       el('span', { class: 'item__amount', text: money(entry.amount_cents) }),
       el('span', { 'aria-hidden': 'true' })));
   }
@@ -681,15 +701,15 @@ export async function openPlanDetails(ctx, planId) {
   if (plan.can_manage && plan.remaining_count > 0) {
     const anticipate = el('button', { class: 'btn btn--primary', type: 'button' }, icon('arrow-down-left'), 'Antecipar parcelas');
     anticipate.addEventListener('click', () => openAnticipateForm(ctx, plan, entries));
-    const cancel = el('button', { class: 'btn btn--ghost', type: 'button' }, icon('x'), 'Cancelar futuras');
+    const cancel = el('button', { class: 'btn btn--ghost', type: 'button' }, icon('x'), 'Cancelar as próximas');
     cancel.addEventListener('click', async () => {
       const ok = await confirmDialog({
-        title: 'Cancelar as parcelas futuras?',
-        text: `${plan.remaining_count} parcela(s) de "${label}" (${money(plan.remaining_cents)}) deixam de aparecer nos próximos meses. As que já passaram continuam.`,
+        title: 'Cancelar as próximas parcelas?',
+        text: `${plan.remaining_count} parcela(s) de "${label}" depois de ${monthNameShort(month)} (${money(plan.remaining_cents)}) deixam de aparecer. As até ${monthNameShort(month)} continuam.`,
         okLabel: 'Cancelar parcelas',
       });
       if (!ok) return;
-      await runPlanAction(ctx, () => api.cancelPlan(plan.id, 'future'), 'Parcelas futuras canceladas.');
+      await runPlanAction(ctx, () => api.cancelPlan(plan.id, 'future', month), 'Próximas parcelas canceladas.');
     });
     actions.append(anticipate, cancel);
   }
@@ -702,11 +722,19 @@ export async function openPlanDetails(ctx, planId) {
         okLabel: 'Excluir',
       });
       if (!ok) return;
-      await runPlanAction(ctx, () => api.cancelPlan(plan.id, 'all'), 'Parcelamento excluído.');
+      await runPlanAction(ctx, () => api.cancelPlan(plan.id, 'all', month), 'Parcelamento excluído.');
     });
     actions.append(remove);
   }
+  if (plan.mine && !plan.shared && !plan.copy && ctx.state.me.partnership?.status === 'active') {
+    const replicate = el('button', { class: 'btn btn--soft', type: 'button' }, icon('share-2'), 'Replicar em "Nós dois"');
+    replicate.addEventListener('click', async () => {
+      openReplicate(ctx, { fromPeriod: plan.current_no ? month : plan.first_period, preselect: { plans: [plan.id] } });
+    });
+    actions.append(replicate);
+  }
   ctx.sheet.open(`${plan.category.icon} ${label}`,
+    el('p', { class: 'notice', text: 'Cada parcela entra sozinha no mês dela. Não precisa marcar como paga: ao avançar o mês, a próxima aparece.' }),
     summary,
     list,
     actions.childElementCount ? actions : el('p', { class: 'form-hint', text: 'Somente quem lançou (ou o administrador, no casal) antecipa ou cancela parcelas.' }));
@@ -723,11 +751,12 @@ async function runPlanAction(ctx, action, message) {
   }
 }
 
-/** Antecipar: as últimas parcelas viram um lançamento só, com o valor pago. */
+/** Antecipar: as últimas parcelas depois do mês na tela viram um lançamento só neste mês. */
 function openAnticipateForm(ctx, plan, entries) {
   const id = newId();
-  const future = entries.filter((entry) => entry.future && entry.installment_no).sort((a, b) => (a.occurred_on < b.occurred_on ? 1 : -1));
-  const max = plan.remaining_count;
+  const month = ctx.state.month;
+  const future = entries.filter((entry) => entry.future && entry.installment_no).sort((a, b) => (a.period < b.period ? 1 : -1));
+  const max = future.length;
   let count = max;
   const sumOf = (n) => future.slice(0, n).reduce((total, entry) => total + entry.amount_cents, 0);
 
@@ -737,9 +766,10 @@ function openAnticipateForm(ctx, plan, entries) {
   const detail = el('p', { class: 'form-hint' });
   const sync = () => {
     for (const chip of chips.children) chip.setAttribute('aria-pressed', String(Number(chip.dataset.count) === count));
-    const chosen = future.slice(0, count);
-    const lastKept = future[count]?.occurred_on;
-    detail.textContent = `${count} parcela(s) somam ${money(sumOf(count))}. ${count === max ? 'O parcelamento fica quitado.' : `As últimas saem primeiro: a nova última parcela fica em ${monthYear(lastKept ?? chosen.at(-1).occurred_on)}.`}`;
+    const kept = future.slice(count);
+    detail.textContent = `${count} parcela(s) somam ${money(sumOf(count))}. ${count === max
+      ? `Depois de ${monthNameShort(month)} não sobra nenhuma.`
+      : `As últimas saem primeiro: o parcelamento passa a terminar em ${monthYear(kept[0].period)}.`}`;
   };
   for (const n of options) {
     const chip = el('button', { class: 'chip', type: 'button', dataset: { count: String(n) }, text: n === max ? `Todas (${n})` : String(n) });
@@ -755,7 +785,9 @@ function openAnticipateForm(ctx, plan, entries) {
   const submit = submitButton('Antecipar');
   const form = el('form', { class: 'form', novalidate: true },
     el('div', { class: 'field' }, el('span', { class: 'field__label', text: 'Quantas parcelas?' }), chips, detail),
-    paid.wrapper, date.wrapper, submit);
+    paid.wrapper, date.wrapper,
+    el('p', { class: 'notice', text: `O valor pago conta em ${monthName(month).toLowerCase()} (o mês na tela).` }),
+    submit);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submit.disabled) return;
@@ -765,7 +797,7 @@ function openAnticipateForm(ctx, plan, entries) {
     formError(form, null);
     setBusy(submit, true);
     try {
-      const result = await api.anticipatePlan(plan.id, { id, count, paid_cents: paid.cents, occurred_on: date.value });
+      const result = await api.anticipatePlan(plan.id, { id, count, paid_cents: paid.cents, occurred_on: date.value, period: month });
       toast(result.discount_cents ? `Parcelas antecipadas com ${money(result.discount_cents)} de desconto.` : 'Parcelas antecipadas.');
       ctx.sheet.close();
       ctx.refresh();

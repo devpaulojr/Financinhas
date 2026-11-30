@@ -12,6 +12,7 @@ import {
 import {
   openInvestmentForm, openMoveForm, openUpdateBalanceForm, kindInfo, INVESTMENT_KINDS,
 } from './forms.js';
+import { replicateButton } from './replicate.js';
 
 const MOVE_LABELS = {
   inicial: { label: 'Saldo inicial', sign: '+', className: 'amount--income', emoji: '🏁' },
@@ -221,6 +222,8 @@ export async function investmentsScreen(ctx) {
     const list = el('ul', { class: 'boxes', 'aria-label': 'Caixinhas' });
     for (const investment of investments) list.append(box(ctx, investment));
     nodes.push(list);
+    const replicate = replicateButton(ctx, 'Replicar aportes do mês em "Nós dois"');
+    if (replicate) nodes.push(el('div', { class: 'actions-row actions-row--end' }, replicate));
   }
   nodes.push(howItWorks());
   return nodes;

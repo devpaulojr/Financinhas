@@ -78,6 +78,13 @@ Abra o endereço com `/entrar` no final e entre com o e-mail e a senha que você
 - **Ajustes → Compartilhando com…:** escolha o dia em que começa o mês do "Nós dois".
 - Em todo lançamento e aporte, o campo **Conta em** mostra o mês em que o valor entra e deixa trocar.
 
+## 6.2 Replicar para o "Nós dois"
+
+- Organize o seu mês no **Meu**. Em **Início → Lançamentos → Replicar**, marque o que vai para o casal
+  (entradas, saídas, parcelamentos, aportes e resgates), escolha o mês de destino e toque em **Replicar**.
+- Logo depois de lançar algo no **Meu**, o aviso também oferece **Replicar em "Nós dois"**.
+- O que já foi replicado aparece com o selo **Nós dois** e não é copiado duas vezes.
+
 ## 7. Dia a dia
 
 | Situação | Comando |

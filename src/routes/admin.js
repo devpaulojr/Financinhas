@@ -139,6 +139,7 @@ const ACTION_LABELS = {
   entry_added: 'adicionou um lançamento do casal',
   entry_edited: 'editou um lançamento do casal',
   entry_removed: 'removeu um lançamento do casal',
+  items_replicated: 'replicou itens do "Meu" para o casal',
   plan_added: 'criou um parcelamento do casal',
   plan_anticipated: 'antecipou parcelas do casal',
   plan_cancelled: 'cancelou parcelas do casal',

@@ -163,9 +163,10 @@ async function shareCard(ctx) {
       ctx.refresh();
     },
   });
+  const coupleDay = partnership.cycle_day ?? 1;
   return card('Compartilhando com ' + partner, `Desde ${formatDate(todayISO(new Date(partnership.since)))}`,
-    el('p', { class: 'form-hint', text: 'As abas "Meu" e "Nós dois" no topo são separadas: o que você lança em cada uma fica só nela, e nenhum valor soma nas duas.' }),
-    coupleCycle,
+    el('p', { class: 'form-hint', text: 'As abas "Meu" e "Nós dois" no topo são separadas: o que você lança em cada uma fica só nela, e nenhum valor soma nas duas. Para levar algo do "Meu" para o casal sem lançar de novo, use "Replicar" no Início.' }),
+    optional(coupleDay === 1 ? 'Opcional: o mês do casal vira em outro dia' : `Sugestão ativa: o mês do casal vira no dia ${coupleDay}`, coupleCycle, coupleDay !== 1),
     stop);
 }
 
@@ -246,10 +247,18 @@ function cycleControl(currentDay, { label, onSave }) {
     el('div', { class: 'inline-form' }, select, save), example);
 }
 
+/**
+ * O que vale é o mês escolhido em "Conta em". Começar o mês em outro dia é só
+ * uma sugestão automática, opcional — fica recolhida.
+ */
+function optional(summary, content, open = false) {
+  return el('details', { class: 'data-details', open }, el('summary', { text: summary }), content);
+}
+
 function myCycleCard(ctx) {
   const day = ctx.state.me.user.cycle_day ?? 1;
-  return card('Seu mês (período)', 'Se você recebe antes do fim do mês, faça o seu mês começar no dia do salário. Vale para a aba "Meu".',
-    cycleControl(day, {
+  return card('Mês de cada lançamento', 'Todo lançamento conta no mês que você escolhe em "Conta em" (o mês na tela, por padrão). É ele que vale para os totais.',
+    optional(day === 1 ? 'Opcional: sugerir o mês seguinte a partir de um dia' : `Sugestão ativa: o mês vira no dia ${day}`, cycleControl(day, {
       label: 'Meu mês começa no dia',
       onSave: async (value) => {
         await api.setMyCycle(value);
@@ -258,7 +267,7 @@ function myCycleCard(ctx) {
         toast(`Pronto. Seu mês agora começa no dia ${value}. O que já foi lançado continua no mesmo mês.`);
         ctx.go('ajustes');
       },
-    }));
+    }), day !== 1));
 }
 
 function appearanceCard() {

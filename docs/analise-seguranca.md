@@ -19,7 +19,7 @@ real (Cloudflare D1) e sem nenhum dado fictício.
 | Área de investimentos melhor | "Caixinhas" com tipo, meta e barra de progresso, aporte, resgate, **atualizar saldo** (a diferença vira rendimento ou perda), saldo inicial e histórico. |
 | Simples, intuitivo e no celular | Navegação inferior, botões grandes, valor digitado como no app do banco, categorias com emoji, "Desfazer", textos curtos. |
 
-Validação: **73 testes automatizados** (API, privacidade, permissões, centavos, configuração do deploy e
+Validação: **81 testes automatizados** (API, privacidade, permissões, centavos, configuração do deploy e
 guardas de segurança) e um **teste de ponta a ponta com 2 pessoas** (computador + iPhone) no servidor local
 da Cloudflare (`wrangler dev`): 36 verificações, nenhum erro de console, de CSP ou do servidor.
 
@@ -101,6 +101,9 @@ botões na interface é só conveniência: tentar acessar diretamente um item de
 - **As abas são independentes:** "Meu" mostra só os itens da pessoa que não são do casal; "Nós dois"
   mostra só os itens do casal. Nenhum valor é somado nas duas. A aba aberta no momento do lançamento
   decide onde ele fica.
+- **Replicar** copia para o "Nós dois" só o que a pessoa marcar no próprio "Meu" (nada vai marcado por
+  padrão). Só o dono replica os seus itens; ids de outra pessoa são ignorados. A cópia é independente e
+  nunca volta para o "Meu" (sem contar em dobro), e índices únicos impedem cópias duplicadas.
 - **Parcelamentos** seguem a mesma regra: cada parcela é um lançamento comum do mês dela, na aba em
   que o parcelamento foi criado. Antecipar e cancelar ficam com quem lançou (e com o administrador,
   no casal).

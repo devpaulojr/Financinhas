@@ -106,10 +106,16 @@ describe('parcelamentos', () => {
     const plans = await api(env, 'GET', '/plans?scope=me', { cookie: admin });
     const [plan] = plans.data.plans;
     assert.equal(plan.total_cents, 65000 * 48);
-    assert.equal(plan.paid_count, 1);
+    assert.equal(plan.current_no, 1, 'no mês da 1ª parcela, mostra 1/48');
+    assert.equal(plan.done_count, 1);
     assert.equal(plan.remaining_count, 47);
     assert.equal(plan.remaining_cents, 65000 * 47);
-    assert.equal(plans.data.totals.monthly_cents, 65000);
+    assert.equal(plans.data.totals.month_cents, 65000);
+    // Mês seguinte: 2/48, sem fazer nada.
+    const next = addMonthsClamped(todayBR(), 1).slice(0, 7);
+    const later = (await api(env, 'GET', `/plans?scope=me&month=${next}`, { cookie: admin })).data.plans[0];
+    assert.equal(later.current_no, 2);
+    assert.equal(later.remaining_count, 46);
     const last = addMonthsClamped(todayBR(), 47).slice(0, 7);
     assert.equal((await summary(admin, 'me', last)).expense_cents, 65000);
     assert.equal((await summary(admin, 'me', addMonthsClamped(todayBR(), 48).slice(0, 7))).expense_cents, 0, 'acaba na 48ª');
@@ -131,7 +137,11 @@ describe('parcelamentos', () => {
     assert.equal((await api(env, 'DELETE', `/plans/${id}?mode=future`, { cookie: admin })).status, 200);
     detail = await api(env, 'GET', `/plans/${id}`, { cookie: admin });
     assert.equal(detail.data.plan.remaining_count, 0);
-    assert.equal((await api(env, 'GET', '/plans?scope=me', { cookie: admin })).data.plans.length, 0);
+    const now = (await api(env, 'GET', '/plans?scope=me', { cookie: admin })).data.plans;
+    assert.equal(now.length, 1, 'neste mês ainda aparece: é a última parcela');
+    assert.equal(now[0].remaining_count, 0);
+    const next = addMonthsClamped(todayBR(), 1).slice(0, 7);
+    assert.equal((await api(env, 'GET', `/plans?scope=me&month=${next}`, { cookie: admin })).data.plans.length, 0, 'no mês seguinte já não aparece');
   });
 
   test('parcelamento do casal: aparece nos dois; membro não antecipa o do outro; privado não vaza', async () => {
@@ -156,5 +166,33 @@ describe('parcelamentos', () => {
     assert.equal(all.data.entries.length, 3);
     assert.equal((await api(env, 'POST', '/plans', { cookie: admin, body: { ...body, id: uuid(), installments: 1 } })).status, 422);
     assert.equal((await api(env, 'POST', '/plans', { cookie: admin, body: { ...body, id: uuid(), installments: 121 } })).status, 422);
+  });
+
+  test('o que vale é o mês: geladeira de 4x com 1ª parcela em dezembro mostra 1/4 em dezembro', async () => {
+    const id = uuid();
+    await api(env, 'POST', '/plans', { cookie: admin, body: { id, category_id: 'cat_compras', description: 'Geladeira', installments: 4, total_cents: 30900, first_on: '2026-12-01', first_period: '2026-12' } });
+    const nov = (await api(env, 'GET', '/plans?scope=me&month=2026-11', { cookie: admin })).data.plans[0];
+    assert.equal(nov.current_no, null, 'em novembro ainda não começou');
+    assert.equal(nov.first_period, '2026-12');
+    const dec = (await api(env, 'GET', '/plans?scope=me&month=2026-12', { cookie: admin })).data.plans[0];
+    assert.equal(dec.current_no, 1);
+    assert.equal(dec.done_count, 1);
+    assert.equal(dec.month_cents, 7725);
+    assert.equal(dec.remaining_count, 3);
+    assert.equal(dec.last_period, '2027-03');
+    const list = await api(env, 'GET', '/entries?scope=me&month=2026-12', { cookie: admin });
+    assert.deepEqual(list.data.entries[0].plan, { id, number: 1, of: 4 }, 'lista e cartão mostram o mesmo 1/4');
+    const mar = (await api(env, 'GET', '/plans?scope=me&month=2027-03', { cookie: admin })).data.plans[0];
+    assert.equal(mar.current_no, 4);
+    assert.equal((await api(env, 'GET', '/plans?scope=me&month=2027-04', { cookie: admin })).data.plans.length, 0);
+  });
+
+  test('antecipar a partir do mês na tela: saem as parcelas depois dele', async () => {
+    const id = uuid();
+    await api(env, 'POST', '/plans', { cookie: admin, body: { id, category_id: 'cat_compras', installments: 4, installment_cents: 10000, first_on: '2026-12-01', first_period: '2026-12' } });
+    const res = await api(env, 'POST', `/plans/${id}/anticipate`, { cookie: admin, body: { id: uuid(), count: 3, paid_cents: 28000, occurred_on: '2026-12-10', period: '2026-12' } });
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.equal((await summary(admin, 'me', '2026-12')).expense_cents, 10000 + 28000);
+    assert.equal((await summary(admin, 'me', '2027-01')).expense_cents, 0);
   });
 });

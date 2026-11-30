@@ -108,11 +108,14 @@ export const api = Object.freeze({
   deleteEntry: (id) => request('DELETE', `/entries/${encodeURIComponent(id)}`),
   restoreEntry: (id) => request('POST', `/entries/${encodeURIComponent(id)}/restore`, { body: {} }),
 
-  plans: (scope) => request('GET', '/plans', { query: { scope } }),
-  plan: (id) => request('GET', `/plans/${encodeURIComponent(id)}`),
+  plans: (scope, month) => request('GET', '/plans', { query: { scope, month } }),
+  plan: (id, month) => request('GET', `/plans/${encodeURIComponent(id)}`, { query: { month } }),
   createPlan: (body) => request('POST', '/plans', { body }),
   anticipatePlan: (id, body) => request('POST', `/plans/${encodeURIComponent(id)}/anticipate`, { body }),
-  cancelPlan: (id, mode) => request('DELETE', `/plans/${encodeURIComponent(id)}`, { query: { mode } }),
+  cancelPlan: (id, mode, after) => request('DELETE', `/plans/${encodeURIComponent(id)}`, { query: { mode, after } }),
+
+  replicationCandidates: (month) => request('GET', '/replicate', { query: { month } }),
+  replicate: (body) => request('POST', '/replicate', { body }),
 
   investments: (scope, month) => request('GET', '/investments', { query: { scope, month } }),
   createInvestment: (body) => request('POST', '/investments', { body }),

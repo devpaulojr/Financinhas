@@ -81,13 +81,24 @@ author: { id, name }, created_at, updated_at, mine, shared, can_edit, can_delete
 
 | Método e rota | Corpo / parâmetros | Observações |
 | --- | --- | --- |
-| `GET /plans?scope` | — | `{ plans[], totals: { monthly_cents, remaining_cents } }` — só os com parcelas futuras |
+| `GET /plans?scope&month` | — | `{ period, plans[], totals: { month_cents, remaining_cents } }` — parcelamentos com parcela no mês ou depois; tudo relativo ao mês (`current_no`, `done_count`, `month_cents`, `remaining_count`, `remaining_cents`, `first_period`, `last_period`) |
 | `POST /plans` | `{ id, kind?, category_id, description?, first_on, installments (2–120), total_cents \| installment_cents, shared? }` | cria um lançamento por mês (mesmo dia; último dia se o mês for curto); resto dos centavos nas primeiras |
-| `GET /plans/:id` | — | `{ plan, entries[] }` |
-| `POST /plans/:id/anticipate` | `{ id, count, paid_cents?, occurred_on? }` | as **últimas** `count` parcelas futuras viram um lançamento; `paid_cents` ≤ soma (desconto) |
-| `DELETE /plans/:id?mode=future\|all` | — | `future` remove as parcelas futuras; `all` remove tudo |
+| `GET /plans/:id?month` | — | `{ plan, entries[] }` (cada parcela com `current` e `future` em relação ao mês) |
+| `POST /plans/:id/anticipate` | `{ id, count, paid_cents?, occurred_on?, period? }` | as **últimas** `count` parcelas depois de `period` viram um lançamento em `period`; `paid_cents` ≤ soma (desconto) |
+| `DELETE /plans/:id?mode=future\|all&after=AAAA-MM` | — | `future` remove as parcelas depois do mês `after`; `all` remove tudo |
+
+O que vale é o mês: a parcela do mês na tela aparece como "1/4" na lista e no cartão. Não existe "pagar parcela" — cada uma conta sozinha no mês dela.
 
 Cada parcela é um lançamento comum com `plan: { id, number, of }` (`number` nulo = antecipação).
+
+## Replicar do "Meu" para o "Nós dois"
+
+| Método e rota | Corpo / parâmetros | Observações |
+| --- | --- | --- |
+| `GET /replicate?month` | — | `{ entries[], moves[] }` do "Meu" no mês, cada um com `replicated` |
+| `POST /replicate` | `{ from_period, period, entries?: [ids], plans?: [ids], moves?: [ids] }` | copia para o casal no mês `period` (deslocamento `period − from_period` para todos); parcela copia o parcelamento inteiro; movimento vai para a caixinha espelho (criada na 1ª vez); nunca duplica. Responde `{ created: { plans, installments, entries, boxes, moves }, skipped[] }` |
+
+Só o dono replica os próprios itens; exige compartilhamento ativo (409 sem ele). Cópias têm `copy: true` e não voltam para o "Meu" se o compartilhamento acabar.
 
 ## Caixinhas de investimento
 
